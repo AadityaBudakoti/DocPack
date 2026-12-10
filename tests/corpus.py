@@ -246,3 +246,37 @@ def repeated_logo(folder: Path, copies: int = 3) -> list[Path]:
         pdf.save(p)
         out.append(p)
     return out
+
+
+def metadata_heavy(path: Path, open_action: str = "js") -> Path:
+    """Everything 'hidden info' covers, plus a form field named "name" that must survive."""
+    tmp = path.with_suffix(".base.pdf")
+    form(tmp, [("name", "Aaditya")], pages=2)
+    pdf = pikepdf.open(tmp)
+    with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as meta:
+        meta["dc:creator"] = ["Aaditya"]
+    info = Dictionary(Title=String("Statement"), Author=String("Aaditya"), Creator=String("Word"), Producer=String("Acrobat"),
+                      CreationDate=String("D:20260101"), ModDate=String("D:20260102"), Company=String("Graphic Era"))
+    pdf.trailer.Info = pdf.make_indirect(info)
+    pg = pdf.pages[0]
+    pg.obj.Metadata = pdf.make_stream(b"<x:xmpmeta/>", Type=Name.Metadata, Subtype=Name.XML)
+    pg.obj.PieceInfo = Dictionary(Illustrator=Dictionary(Private=String("secret")))
+    pg.obj.Thumb = pdf.make_stream(b"\x00" * 12, Width=2, Height=2, ColorSpace=Name.DeviceRGB, BitsPerComponent=8)
+    pg.obj.AA = Dictionary(O=Dictionary(S=Name.JavaScript, JS=String("app.alert('open')")))
+    note = pdf.make_indirect(Dictionary(Type=Name.Annot, Subtype=Name.Text, Rect=[10, 10, 30, 30], Contents=String("check this"),
+                                        T=String("Aaditya"), M=String("D:20260103")))
+    annots = pg.obj.get("/Annots")
+    if annots is None:
+        pg.obj.Annots = Array([note])
+    else:
+        annots.append(note)
+    pdf.attachments["notes.txt"] = pikepdf.AttachedFileSpec(pdf, b"private notes", filename="notes.txt")
+    pdf.Root.Names.JavaScript = Dictionary(Names=Array([String("init"), Dictionary(S=Name.JavaScript, JS=String("var a=1;"))]))
+    if open_action == "js":
+        pdf.Root.OpenAction = Dictionary(S=Name.JavaScript, JS=String("app.alert('hi')"))
+    else:
+        pdf.Root.OpenAction = Array([pdf.pages[1].obj, Name.Fit])
+    pdf.save(path)
+    pdf.close()
+    tmp.unlink()
+    return path

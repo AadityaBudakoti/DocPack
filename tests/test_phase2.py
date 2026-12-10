@@ -112,3 +112,71 @@ class OptimizeTests(_Dir):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScrubTests(_Dir):
+    ALL = dict(info=True, attachments=True, scripts=True)
+
+    def _all_objects(self, pdf):
+        yield pdf.Root
+        yield from pdf.objects
+
+    def test_info_keeps_title_only(self):
+        from docpack.scrub import scrub
+
+        with pikepdf.open(corpus.metadata_heavy(self.dir / "m.pdf")) as pdf:
+            scrub(pdf, info=True, attachments=False, scripts=False)
+            self.assertEqual(set(pdf.docinfo.keys()), {"/Title"})
+            self.assertNotIn("/Metadata", pdf.Root)
+            for o in self._all_objects(pdf):
+                if isinstance(o, (pikepdf.Dictionary, pikepdf.Stream)):
+                    for k in ("/Metadata", "/PieceInfo", "/Thumb"):
+                        self.assertNotIn(k, o)
+
+    def test_annotation_author_removed_field_name_kept(self):
+        from docpack.assemble import count_widgets
+        from docpack.scrub import scrub
+
+        with pikepdf.open(corpus.metadata_heavy(self.dir / "m.pdf")) as pdf:
+            before = count_widgets(pdf)
+            scrub(pdf, info=True, attachments=False, scripts=False)
+            annots = list(pdf.pages[0].Annots)
+            text = [a for a in annots if a.Subtype == Name.Text][0]
+            self.assertNotIn("/T", text)
+            self.assertNotIn("/M", text)
+            names = {str(f.T) for f in pdf.Root.AcroForm.Fields}
+            self.assertIn("name", names)
+            self.assertEqual(count_widgets(pdf), before)
+
+    def test_attachments_only_when_asked(self):
+        from docpack.scrub import scrub
+
+        with pikepdf.open(corpus.metadata_heavy(self.dir / "m.pdf")) as pdf:
+            scrub(pdf, info=True, attachments=False, scripts=False)
+            self.assertEqual(len(pdf.attachments), 1)
+            notes = scrub(pdf, info=False, attachments=True, scripts=False)
+            self.assertEqual(len(pdf.attachments), 0)
+            self.assertIn("Removed 1 attachment.", notes)
+
+    def test_scripts_removed(self):
+        from docpack.scrub import scrub
+
+        with pikepdf.open(corpus.metadata_heavy(self.dir / "m.pdf")) as pdf:
+            notes = scrub(pdf, info=False, attachments=False, scripts=True)
+            self.assertNotIn("/JavaScript", pdf.Root.Names)
+            self.assertNotIn("/OpenAction", pdf.Root)
+            self.assertNotIn("/AA", pdf.pages[0].obj)
+            self.assertTrue(any("form totals" in n for n in notes))
+        with pikepdf.open(corpus.metadata_heavy(self.dir / "g.pdf", open_action="goto")) as pdf:
+            scrub(pdf, info=False, attachments=False, scripts=True)
+            self.assertIn("/OpenAction", pdf.Root)
+
+    def test_leftovers_detects(self):
+        from docpack.scrub import leftovers, scrub
+
+        with pikepdf.open(corpus.metadata_heavy(self.dir / "m.pdf")) as pdf:
+            found = leftovers(pdf, **self.ALL)
+            for word in ("hidden info", "attachment", "script"):
+                self.assertTrue(any(word in p for p in found), (word, found))
+            scrub(pdf, **self.ALL)
+            self.assertEqual(leftovers(pdf, **self.ALL), [])
