@@ -410,7 +410,7 @@ class SessionPhase2Tests(_Dir):
         self.assertEqual(job["status"], "done", job)
         with pikepdf.open(job["results"][0]["path"]) as pdf:
             box = [round(float(v)) for v in pdf.pages[0].mediabox]
-            self.assertEqual(box[2:], [612, 792])
+            self.assertEqual(sorted(box[2:]), [612, 792])  # Letter (landscape photo → landscape page)
             self.assertNotIn("/Outlines", pdf.Root)
 
 
