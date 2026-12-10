@@ -399,6 +399,21 @@ class SessionPhase2Tests(_Dir):
         self.assertIn("arch.pdf was PDF/A; removing hidden info means the copy is no longer PDF/A.", job["results"][0]["notes"])
 
 
+    def test_phase1_options_survive(self):
+        """Phase 1's own export options must still reach the page builder."""
+        s = self.session()
+        img = s.add([str(corpus.jpeg(self.dir / "photo.jpg"))])["added"][0]["id"]
+        a = s.add([str(corpus.plain(self.dir / "a.pdf", 1, "A"))])["added"][0]["id"]
+        s.start_export({"mode": "merge", "pages": [{"src": img, "index": 0}, {"src": a, "index": 0}],
+                        "options": {"image_page": "letter", "bookmarks": False}})
+        job = self.wait(s)
+        self.assertEqual(job["status"], "done", job)
+        with pikepdf.open(job["results"][0]["path"]) as pdf:
+            box = [round(float(v)) for v in pdf.pages[0].mediabox]
+            self.assertEqual(box[2:], [612, 792])
+            self.assertNotIn("/Outlines", pdf.Root)
+
+
 class CliTests(_Dir):
     def setUp(self):
         import os

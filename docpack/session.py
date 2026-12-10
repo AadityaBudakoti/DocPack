@@ -399,8 +399,12 @@ class Session:
         raw = spec.get("options") or {}
         scrub = {**DEFAULT_OPTIONS["scrub"], **(raw.get("scrub") or {})}
         compress = bool(raw.get("compress", DEFAULT_OPTIONS["compress"]))
-        return {"compress": compress, "reencode": compress, "info": bool(scrub["info"]),
-                "attachments": bool(scrub["attachments"]), "scripts": bool(scrub["scripts"]), "password": None}
+        out = {"compress": compress, "reencode": compress, "info": bool(scrub["info"]),
+               "attachments": bool(scrub["attachments"]), "scripts": bool(scrub["scripts"]), "password": None}
+        for k in ("image_page", "bookmarks"):  # Phase 1 page-building options pass through
+            if k in raw:
+                out[k] = raw[k]
+        return out
 
     def resolve_lock(self, pages: list[dict[str, Any]], lock: dict[str, Any] | None) -> str | None:
         if not lock:
