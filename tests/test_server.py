@@ -91,6 +91,29 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(job["status"], "done", job)
         self.assertTrue((self.dir / "a_page_003.pdf").exists())
 
+    def test_clean_and_lock_flow(self) -> None:
+        import pikepdf
+
+        f = corpus.gray_rgb_scan(self.dir / "scan.pdf")
+        sid = self.j("/api/add", {"paths": [str(f)]})[1]["added"][0]["id"]
+        spec = {"mode": "clean", "pages": [{"src": sid, "index": i} for i in range(2)],
+                "options": {"lock": {"password": "x1-Lock"}}}
+        code, plan = self.j("/api/plan", {"spec": spec})
+        self.assertEqual([o["name"] for o in plan["outputs"]], ["scan_clean.pdf"])
+        self.assertEqual(self.j("/api/export", {"spec": spec})[0], 200)
+        for _ in range(400):
+            job = self.j("/api/job")[1]["job"]
+            if job["status"] != "running":
+                break
+            time.sleep(0.05)
+        self.assertEqual(job["status"], "done", job)
+        out = self.dir / "scan_clean.pdf"
+        with self.assertRaises(pikepdf.PasswordError):
+            pikepdf.open(out)
+        pikepdf.open(out, password="x1-Lock").close()
+        self.assertNotIn(b"x1-Lock", self.call("/api/state")[1])
+        self.assertNotIn(b"x1-Lock", self.call("/api/job")[1])
+
     def test_drop_upload_is_a_private_copy(self) -> None:
         data = corpus.jpeg(self.dir / "photo.jpg").read_bytes()
         code, body, _ = self.call("/api/upload?name=photo.jpg", raw=data, headers={"Content-Type": "application/octet-stream"})

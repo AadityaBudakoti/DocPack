@@ -15,7 +15,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from docpack import assemble, guard, inspect, render
+from docpack import assemble, finish, guard, inspect, render
 from docpack.config import FREE_SPACE_FACTOR, THUMB_CACHE_BYTES, THUMB_WIDTH, data_dir
 from docpack.fsutil import (
     Fingerprint,
@@ -33,6 +33,8 @@ from docpack.ranges import RangeError, parse_ranges
 from docpack.workers import WorkerFailed, WorkerPool
 
 CHECK_CHUNK = 8
+NOT_LOCKED_MARK = "this copy isn't password-protected"
+DEFAULT_OPTIONS: dict[str, Any] = {"compress": True, "scrub": {"info": True, "attachments": False, "scripts": True}, "lock": None}
 BLOCKING_FLAGS = {"xfa": "It uses XFA forms, which can't be merged or split. Open it in Adobe Reader and print it to PDF first.",
                   "portfolio": "It's a PDF portfolio (a bundle of files), not a normal document."}
 
@@ -51,6 +53,7 @@ class Source:
     info: dict[str, Any]
     password: str | None = None
     uploaded: bool = False  # dropped into the browser: a private copy, deleted when DocPack closes
+    pw_group: int | None = None  # sources unlocked with the same password share a number (never the password)
     added: float = field(default_factory=time.time)
 
     @property
@@ -78,6 +81,7 @@ class Source:
             "wrong_password": bool(i.get("wrong_password")),
             "blocked": next((BLOCKING_FLAGS[f] for f in self.flags if f in BLOCKING_FLAGS), None),
             "uploaded": self.uploaded,
+            "pw_group": self.pw_group,
         }
 
 
@@ -115,6 +119,7 @@ class ThumbCache:
 class OutputPlan:
     name: str
     pages: list[dict[str, Any]]
+    clean: bool = False
 
 
 @dataclass
@@ -151,6 +156,7 @@ class Job:
 class Session:
     def __init__(self, pool: WorkerPool | None = None) -> None:
         self.pool = pool or WorkerPool()
+        self._pw_groups: dict[str, int] = {}
         self.sources: dict[str, Source] = {}
         self.thumbs = ThumbCache()
         self.job: Job | None = None
@@ -230,12 +236,17 @@ class Session:
 
     def unlock(self, sid: str, password: str) -> dict[str, Any]:
         src = self._src(sid)
+        # Only a password needed to *open* the file counts for re-locking; an owner password
+        # that merely allows rearranging pages of a freely-opening file does not.
+        needed_to_open = bool(src.info.get("needs_password")) or src.pw_group is not None
         try:
             info = self.pool.run(inspect.inspect_file, src.path, password)
         except WorkerFailed as exc:
             info = {"error": str(exc)}
         if not info.get("needs_password"):
             src.password = password
+            if password and needed_to_open:
+                src.pw_group = self._pw_groups.setdefault(password, len(self._pw_groups))
         src.info = info
         self.thumbs.drop_source(sid)
         return src.public()
@@ -305,6 +316,14 @@ class Session:
         today = date.today().isoformat()
         out_name = (spec.get("output") or {}).get("name")
         mode = spec.get("mode", "merge")
+        if mode == "clean":
+            n = len(first.info.get("pages", []))
+            if first.kind != "pdf" or pages != [{"src": first.id, "index": i, "rotate": 0} for i in range(n)]:
+                raise ExportError("Clean up works on one PDF with its pages unchanged. Use Merge to save your changes.")
+            o = self.options(spec)
+            if not (o["compress"] or o["info"] or o["attachments"] or o["scripts"] or (spec.get("options") or {}).get("lock")):
+                raise ExportError("Turn on at least one option to clean up.")
+            return [OutputPlan(sanitize_name(_pdf(out_name or f"{stem}_clean.pdf")), pages, clean=True)]
         if mode == "merge":
             many = len({p["src"] for p in pages}) > 1
             name = out_name or f"{stem}_{'merged' if many else 'edited'}_{today}.pdf"
@@ -370,11 +389,40 @@ class Session:
         free = free_bytes(folder)
         if free >= 0 and free < est * FREE_SPACE_FACTOR:
             raise ExportError(f"Not enough free space in that folder (need about {_mb(est * FREE_SPACE_FACTOR)}, have {_mb(free)}).")
+        options = self.options(spec)
+        options["password"] = self.resolve_lock([p for o in outputs for p in o.pages], (spec.get("options") or {}).get("lock"))
         job = Job(secrets.token_hex(6), outputs_total=len(outputs), pages_total=sum(len(o.pages) for o in outputs))
         self.job = job
-        options = spec.get("options") or {}
         threading.Thread(target=self._run, args=(job, outputs, folder, options), daemon=True, name="DocPack-export").start()
         return job.public()
+
+    @staticmethod
+    def options(spec: dict[str, Any]) -> dict[str, Any]:
+        """The export's 'Before saving' options, with Phase 2 defaults (password resolved separately)."""
+        raw = spec.get("options") or {}
+        scrub = {**DEFAULT_OPTIONS["scrub"], **(raw.get("scrub") or {})}
+        compress = bool(raw.get("compress", DEFAULT_OPTIONS["compress"]))
+        out = {"compress": compress, "reencode": compress, "info": bool(scrub["info"]),
+               "attachments": bool(scrub["attachments"]), "scripts": bool(scrub["scripts"]), "password": None}
+        for k in ("image_page", "bookmarks"):  # Phase 1 page-building options pass through
+            if k in raw:
+                out[k] = raw[k]
+        return out
+
+    def resolve_lock(self, pages: list[dict[str, Any]], lock: dict[str, Any] | None) -> str | None:
+        if not lock:
+            return None
+        if lock.get("same"):
+            known = {self._src(sid).password for sid in {p["src"] for p in pages}} - {None, ""}
+            if not known:
+                raise ExportError("No locked file to copy a password from. Type one.")
+            if len(known) > 1:
+                raise ExportError("The locked files use different passwords. Type the password to use.")
+            return known.pop()
+        pw = lock.get("password")
+        if not isinstance(pw, str) or not pw:
+            raise ExportError("Type a password to lock the file.")
+        return pw
 
     def default_folder(self, sid: str) -> str:
         """Next to the first file; Downloads for files dropped into the browser."""
@@ -418,26 +466,46 @@ class Session:
                 job.status = "cancelled"
                 return
             job.current = out.name
+            raw = temp_path(folder, job.id)
             tmp = temp_path(folder, job.id)
             result: dict[str, Any] = {"name": out.name, "pages": len(out.pages), "status": "failed", "problems": [], "notes": []}
+            pw = options.get("password")
             try:
                 self._check_unchanged(out.pages)
                 sources = self._sources_for(out.pages)
                 spec = {"pages": out.pages, "sources": sources, "options": options}
                 job.stage = "building"
-                plan = self.pool.run(assemble.build, spec, str(tmp), timeout=1800)
-                result["notes"] = plan["notes"]
-                fsync_file(tmp)
-                job.stage = "checking"
-                problems = self.pool.run(guard.structure_check, str(tmp), plan)
-                chunks = [(str(tmp), plan, sources, a, min(a + CHECK_CHUNK, len(out.pages))) for a in range(0, len(out.pages), CHECK_CHUNK)]
-                for i in range(0, len(chunks), self.pool.size):
-                    if job.cancel.is_set():
-                        raise ExportError("Cancelled.")
-                    batch = chunks[i : i + self.pool.size]
-                    for found in self.pool.map(guard.check_pages, batch, timeout=600):
-                        problems += found
-                    job.pages_checked += sum(c[4] - c[3] for c in batch)
+                plan = self.pool.run(assemble.build, spec, str(raw), timeout=1800)
+                notes = [n for n in plan["notes"] if not (pw and NOT_LOCKED_MARK in n)]
+                if options["info"]:
+                    notes += [f"{v['name']} was PDF/A; removing hidden info means the copy is no longer PDF/A."
+                              for v in sources.values() if "pdfa" in v["flags"]]
+                fsync_file(raw)
+                raw_size = os.path.getsize(long_path(raw))
+                result["bytes_before"] = self._src(out.pages[0]["src"]).size if out.clean else raw_size
+                fopts = {k: options[k] for k in ("compress", "reencode", "info", "attachments", "scripts", "password")}
+                checked_before = job.pages_checked
+                for attempt in (0, 1):
+                    job.stage = "finishing"
+                    timeout = 120 + 0.5 * len(out.pages)
+                    fin = self.pool.run(finish.finish, str(raw), str(tmp), fopts, timeout=timeout)
+                    if fopts["compress"] and fin["bytes"] >= raw_size:
+                        fopts = {**fopts, "compress": False, "reencode": False}
+                        fin = self.pool.run(finish.finish, str(raw), str(tmp), fopts, timeout=timeout)
+                        fin["notes"].append("Already compact — size unchanged.")
+                    elif fopts["compress"] and fin["bytes"] > raw_size * 0.99:
+                        fin["notes"].append("Already compact — size barely changed.")
+                    plan["finish"] = fin
+                    fsync_file(tmp)
+                    job.stage = "checking"
+                    job.pages_checked = checked_before
+                    problems = self._check(job, tmp, plan, sources, out, pw)
+                    if problems and fopts["reencode"] and attempt == 0:
+                        fopts = {**fopts, "reencode": False}
+                        notes.append("Some images couldn't be re-packed safely, so they were left as they were.")
+                        continue
+                    break
+                result["notes"] = notes + fin["notes"]
                 if problems:
                     result["problems"] = problems[:10]
                     raise ExportError("It didn't pass the check, so it wasn't saved.")
@@ -445,7 +513,8 @@ class Session:
                 job.stage = "saving"
                 final = promote(tmp, folder, out.name, taken)
                 taken.add(final.name)
-                result.update(status="done", path=str(final), name=final.name, bytes=os.path.getsize(long_path(final)))
+                result.update(status="done", path=str(final), name=final.name, bytes=os.path.getsize(long_path(final)),
+                              locked=bool(pw))
             except (ExportError, WorkerFailed, OSError, ValueError) as exc:
                 result["error"] = str(exc) if not isinstance(exc, OSError) else f"{exc.strerror or exc}"
                 if job.cancel.is_set():
@@ -453,10 +522,11 @@ class Session:
             except Exception as exc:  # pragma: no cover - defensive: never leave a temp file
                 result["error"] = f"Something went wrong: {exc}"
             finally:
-                try:
-                    discard_temp(tmp)
-                except (OSError, ValueError):
-                    pass
+                for t in (raw, tmp):
+                    try:
+                        discard_temp(t)
+                    except (OSError, ValueError):
+                        pass
             job.results.append(result)
             job.outputs_done += 1
             if result["status"] == "done":
@@ -468,6 +538,22 @@ class Session:
             job.status = "cancelled"
         else:
             job.status = "done" if all(r["status"] == "done" for r in job.results) else "failed"
+
+    def _check(self, job: Job, tmp: Path, plan: dict[str, Any], sources: dict[str, Any], out: OutputPlan,
+               pw: str | None) -> list[str]:
+        problems = self.pool.run(guard.structure_check, str(tmp), plan, pw)
+        if problems:
+            return problems
+        n = len(out.pages)
+        chunks = [(str(tmp), plan, sources, a, min(a + CHECK_CHUNK, n), pw) for a in range(0, n, CHECK_CHUNK)]
+        for i in range(0, len(chunks), self.pool.size):
+            if job.cancel.is_set():
+                raise ExportError("Cancelled.")
+            batch = chunks[i : i + self.pool.size]
+            for found in self.pool.map(guard.check_pages, batch, timeout=600):
+                problems += found
+            job.pages_checked += sum(c[4] - c[3] for c in batch)
+        return problems
 
     def cancel(self) -> None:
         if self.job is not None:

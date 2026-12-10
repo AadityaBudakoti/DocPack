@@ -25,6 +25,7 @@ function src(name: string, pages: number, look: Look, extra: Partial<Source> = {
     error: null,
     needs_password: false,
     wrong_password: false,
+    pw_group: null,
     blocked: null,
     uploaded: false,
     ...extra,
@@ -34,7 +35,7 @@ function src(name: string, pages: number, look: Look, extra: Partial<Source> = {
 }
 
 function initial(): Source[] {
-  const tax = src("Tax_Return_2025.pdf", 6, { title: "Income Tax Return", accent: "#e0254a", kind: "doc" }, { flags: ["bookmarks"] as SourceFlag[] });
+  const tax = src("Tax_Return_2025.pdf", 6, { title: "Income Tax Return", accent: "#e0254a", kind: "doc" }, { flags: ["bookmarks", "attachments", "active_content"] as SourceFlag[] });
   titles.set(tax.id, ["Summary", "Income", "Deductions", "Tax paid", "Refund", "Declaration"]);
   const scan = src("Scan_0042.pdf", 4, { title: "Scanned letter", accent: "#7a7a85", kind: "scan" }, { flags: ["repaired"] as SourceFlag[], notes: ["It was damaged; DocPack repaired it in memory. Check the pages look right."] }, [612, 792]);
   blanks.add(`${scan.id}:1`);
@@ -163,6 +164,12 @@ function outputsFor(spec: ExportSpec): { name: string; pages: number }[] {
   const stem = first.name.replace(/\.[^.]+$/, "");
   const today = new Date().toISOString().slice(0, 10);
   const n = spec.pages.length;
+  if (spec.mode === "clean") {
+    const src = first;
+    const unchanged = new Set(spec.pages.map((p) => p.src)).size === 1 && spec.pages.length === src.pages.length && spec.pages.every((p, i) => p.index === i && !p.rotate);
+    if (!unchanged || src.kind !== "pdf") throw new Error("Clean up works on one PDF with its pages unchanged. Use Merge to save your changes.");
+    return [{ name: `${stem}_clean.pdf`, pages: n }];
+  }
   if (spec.mode === "merge") {
     const many = new Set(spec.pages.map((p) => p.src)).size > 1;
     let name = spec.output?.name || `${stem}_${many ? "merged" : "edited"}_${today}.pdf`;
@@ -200,6 +207,8 @@ async function runJob(spec: ExportSpec) {
     job.current = o.name;
     job.stage = "building";
     await sleep(350);
+    job.stage = "finishing";
+    await sleep(450);
     job.stage = "checking";
     for (let i = 0; i < o.pages; i++) {
       if (cancel) break;
@@ -213,11 +222,17 @@ async function runJob(spec: ExportSpec) {
     for (const sid of used) {
       const s = state.sources.find((x) => x.id === sid)!;
       if (s.flags.includes("signed")) notes.push(`${s.name.replace(/\.pdf$/, "")}: the digital signature was removed (merging creates a new document). How it looks is kept.`);
-      if (s.flags.includes("encrypted")) notes.push(`${s.name.replace(/\.pdf$/, "")}: the new file is not password-protected. (Encrypting output comes in a later version.)`);
+      if (s.flags.includes("encrypted") && !spec.options?.lock) notes.push(`${s.name.replace(/\.pdf$/, "")}: this copy isn't password-protected. Turn on Lock with password to protect it.`);
     }
     const r: OutputResult = cancel
       ? { name: o.name, pages: o.pages, status: "cancelled", problems: [], notes: [], error: "Cancelled." }
-      : { name: o.name, pages: o.pages, status: "done", path: `${folder}\\${o.name}`, bytes: o.pages * 196_000 + 30_000, problems: [], notes };
+      : (() => {
+          const before = o.pages * 196_000 + 30_000;
+          const opt = spec.options;
+          if (opt?.scrub.info) notes.unshift("Removed author, software and dates.");
+          const bytes = opt?.compress ? Math.round(before * 0.38) : before;
+          return { name: o.name, pages: o.pages, status: "done" as const, path: `${folder}\\${o.name}`, bytes, bytes_before: before, locked: !!opt?.lock, problems: [], notes };
+        })();
     job.results.push(r);
     job.outputs_done++;
   }
@@ -258,6 +273,7 @@ export const mockApi: Api = {
     if (password !== "demo") return { source: { ...s, wrong_password: true } };
     s.needs_password = false;
     s.wrong_password = false;
+    s.pw_group = 0;
     return { source: { ...s } };
   },
   async remove(sid) {
