@@ -148,7 +148,8 @@ def promote(tmp: Path, folder: Path, name: str, taken: set[str] | None = None) -
 
 
 def fsync_file(path: Path) -> None:
-    fd = os.open(long_path(path), os.O_RDONLY | getattr(os, "O_BINARY", 0))
+    # Windows' fsync (_commit) needs a writable handle; a read-only one gives EBADF.
+    fd = os.open(long_path(path), os.O_RDWR | getattr(os, "O_BINARY", 0))
     try:
         os.fsync(fd)
     finally:
