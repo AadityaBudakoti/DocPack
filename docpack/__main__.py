@@ -90,7 +90,16 @@ def _options(ns) -> dict:
     }
 
 
+def _safe_stdout() -> None:
+    """Windows pipes and old consoles use cp1252: print ✓/→ as '?' rather than crash."""
+    try:
+        sys.stdout.reconfigure(errors="replace")  # type: ignore[union-attr]
+    except (AttributeError, ValueError):
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _safe_stdout()
     ap = argparse.ArgumentParser(prog="docpack", description="Offline PDF workbench. Every page verified, originals never touched.")
     ap.add_argument("--version", action="version", version=f"DocPack {__version__}")
     sub = ap.add_subparsers(dest="cmd")

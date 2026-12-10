@@ -478,3 +478,20 @@ class CliTests(_Dir):
             self.assertIn("/Author", pdf.docinfo)
             self.assertEqual(len(pdf.attachments), 0)
             self.assertIn("/OpenAction", pdf.Root)
+
+    def test_output_survives_legacy_console_encoding(self):
+        """Windows pipes default to cp1252: ✓ and → must not crash the CLI."""
+        import io
+        import sys
+        from unittest import mock
+
+        from docpack.__main__ import main
+
+        f = corpus.gray_rgb_scan(self.dir / "scan.pdf", pages=1)
+        raw = io.BytesIO()
+        legacy = io.TextIOWrapper(raw, encoding="cp1252")
+        with mock.patch.object(sys, "stdout", legacy):
+            code = main(["clean", str(f), "-o", str(self.dir / "c.pdf")])
+            legacy.flush()
+        self.assertEqual(code, 0)
+        self.assertIn(b"c.pdf", raw.getvalue())
