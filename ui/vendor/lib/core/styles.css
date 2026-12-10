@@ -1,0 +1,225 @@
+/* Layer order: our "lk" layer sits above CSS resets (Tailwind's "base") and below
+   component/utility classes, so the host app's classes always win and resets never
+   strip our components. Declared here so it works without any setup when this file
+   loads first; apps that load Tailwind first can repeat this line in their own CSS. */
+@layer theme, base, lk, components, utilities;
+@import "./tones.css";
+/* All library CSS lives in the "lk" cascade layer: any unlayered style in the host app wins. */
+@layer lk {
+
+/*
+ * Foundation styles: tokens + the glass material.
+ * Theme follows the OS unless an ancestor sets data-lk-theme="light" | "dark".
+ * Transparency follows the OS unless an ancestor sets data-lk-transparency="reduce".
+ */
+
+:root,
+[data-lk-theme="light"] {
+  color-scheme: light;
+  --lk-font: system-ui, -apple-system, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --lk-text: #1d1d1f;
+  --lk-text-secondary: #5e5e63;
+  --lk-text-tertiary: rgba(60, 60, 67, 0.45);
+  --lk-bg: #f5f5f7;
+  --lk-surface: #ffffff;
+  --lk-accent: var(--lk-blue);
+  --lk-focus: rgba(0, 113, 227, 0.55);
+
+  --lk-fill: rgba(120, 120, 128, 0.12);
+  --lk-fill-hover: rgba(120, 120, 128, 0.18);
+
+  /* Glass */
+  --lk-glass-bg: rgba(255, 255, 255, 0.55);
+  --lk-glass-bg-solid: rgba(246, 246, 248, 0.97);
+  --lk-glass-stroke: rgba(255, 255, 255, 0.7);
+  --lk-glass-stroke-outer: rgba(0, 0, 0, 0.06);
+  --lk-glass-highlight: rgba(255, 255, 255, 0.85);
+  --lk-glass-sheen: rgba(255, 255, 255, 0.55);
+  --lk-glass-glow: rgba(255, 255, 255, 0.6);
+  --lk-glass-rim-strong: rgba(255, 255, 255, 0.95);
+  --lk-glass-rim-weak: rgba(255, 255, 255, 0.25);
+  --lk-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 28px rgba(0, 0, 0, 0.1);
+  --lk-glass-blur: 22px;
+  --lk-thumb: #ffffff;
+  --lk-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 3px 10px rgba(0, 0, 0, 0.08);
+
+  /* Stacking: popovers over page content, tooltips over popovers, toasts over all.
+     (Dialogs use the browser's top layer, above every z-index.) */
+  --lk-z-sticky: 100;
+  --lk-z-popover: 1000;
+  --lk-z-tooltip: 1100;
+  --lk-z-toast: 1200;
+
+  /* Field and control outlines: 3:1 against the page in both themes. */
+  --lk-field-border: #8a8a8e;
+
+  --lk-radius-sm: 10px;
+  --lk-radius-md: 14px;
+  --lk-radius-lg: 22px;
+  --lk-radius-xl: 30px;
+  --lk-radius-pill: 999px;
+}
+
+[data-lk-theme="dark"] {
+  color-scheme: dark;
+  --lk-text: #f5f5f7;
+  --lk-text-secondary: rgba(235, 235, 245, 0.68);
+  --lk-text-tertiary: rgba(235, 235, 245, 0.4);
+  --lk-bg: #000000;
+  --lk-surface: #1c1c1e;
+
+  --lk-accent: var(--lk-blue);
+  --lk-focus: rgba(10, 132, 255, 0.65);
+
+  --lk-fill: rgba(120, 120, 128, 0.24);
+  --lk-fill-hover: rgba(120, 120, 128, 0.32);
+
+  --lk-glass-bg: rgba(40, 40, 44, 0.48);
+  --lk-glass-bg-solid: rgba(36, 36, 40, 0.98);
+  --lk-glass-stroke: rgba(255, 255, 255, 0.16);
+  --lk-glass-stroke-outer: rgba(0, 0, 0, 0.5);
+  --lk-glass-highlight: rgba(255, 255, 255, 0.22);
+  --lk-glass-sheen: rgba(255, 255, 255, 0.12);
+  --lk-glass-glow: rgba(255, 255, 255, 0.18);
+  --lk-glass-rim-strong: rgba(255, 255, 255, 0.42);
+  --lk-glass-rim-weak: rgba(255, 255, 255, 0.08);
+  --lk-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 34px rgba(0, 0, 0, 0.45);
+  --lk-thumb: rgba(99, 99, 102, 0.9);
+  --lk-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* Follow the OS when no explicit theme is set anywhere up the tree. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-lk-theme="light"]) {
+    color-scheme: dark;
+    --lk-text: #f5f5f7;
+    --lk-text-secondary: rgba(235, 235, 245, 0.68);
+    --lk-text-tertiary: rgba(235, 235, 245, 0.4);
+    --lk-bg: #000000;
+    --lk-surface: #1c1c1e;
+    --lk-accent: var(--lk-blue);
+    --lk-focus: rgba(10, 132, 255, 0.65);
+    --lk-fill: rgba(120, 120, 128, 0.24);
+    --lk-fill-hover: rgba(120, 120, 128, 0.32);
+    --lk-glass-bg: rgba(40, 40, 44, 0.48);
+    --lk-glass-bg-solid: rgba(36, 36, 40, 0.98);
+    --lk-glass-stroke: rgba(255, 255, 255, 0.16);
+    --lk-glass-stroke-outer: rgba(0, 0, 0, 0.5);
+    --lk-glass-highlight: rgba(255, 255, 255, 0.22);
+    --lk-glass-sheen: rgba(255, 255, 255, 0.12);
+    --lk-glass-glow: rgba(255, 255, 255, 0.18);
+    --lk-glass-rim-strong: rgba(255, 255, 255, 0.42);
+    --lk-glass-rim-weak: rgba(255, 255, 255, 0.08);
+  --lk-glass-sheen: rgba(255, 255, 255, 0.12);
+  --lk-glass-glow: rgba(255, 255, 255, 0.18);
+  --lk-glass-rim-strong: rgba(255, 255, 255, 0.42);
+  --lk-glass-rim-weak: rgba(255, 255, 255, 0.08);
+    --lk-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 34px rgba(0, 0, 0, 0.45);
+    --lk-thumb: rgba(99, 99, 102, 0.9);
+    --lk-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 10px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* ---------- Glass material ----------
+   Layers, back to front: backdrop blur + saturation (the "lens"), a tinted fill,
+   a soft specular sheen from above, a lit rim (brighter top-left, faint bottom-right)
+   and an inner bottom glow, which is what makes it read as thick glass, not frosted film.
+   The sheen lives in the background (not a pseudo-element), so ::before stays free
+   for components; the rim uses ::after. */
+
+.lk-glass {
+  --lk-glass-surface:
+    radial-gradient(130% 70% at 50% -20%, var(--lk-glass-sheen) 0%, transparent 60%),
+    linear-gradient(var(--lk-glass-bg), var(--lk-glass-bg));
+  position: relative;
+  isolation: isolate;
+  background: var(--lk-glass-surface);
+  -webkit-backdrop-filter: blur(var(--lk-glass-blur)) saturate(190%) brightness(1.04);
+  backdrop-filter: blur(var(--lk-glass-blur)) saturate(190%) brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 0 var(--lk-glass-highlight),
+    inset 0 -10px 18px -14px var(--lk-glass-glow),
+    0 0 0 0.5px var(--lk-glass-stroke-outer),
+    var(--lk-glass-shadow);
+}
+
+.lk-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    140deg,
+    var(--lk-glass-rim-strong) 0%,
+    var(--lk-glass-rim-weak) 35%,
+    transparent 55%,
+    var(--lk-glass-rim-weak) 85%,
+    var(--lk-glass-rim-strong) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Browsers without backdrop-filter: an unreadable see-through panel is worse than an opaque one. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lk-glass {
+    --lk-glass-bg: var(--lk-glass-bg-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .lk-glass {
+    --lk-glass-bg: var(--lk-glass-bg-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+[data-lk-transparency="reduce"] .lk-glass,
+.lk-glass[data-lk-transparency="reduce"] {
+  --lk-glass-bg: var(--lk-glass-bg-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Windows High Contrast / forced colours: drop decoration, keep real borders. */
+@media (forced-colors: active) {
+  .lk-glass {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .lk-glass::after {
+    display: none;
+  }
+}
+
+/* ---------- Shared focus ring ---------- */
+
+.lk-focusable:focus-visible {
+  outline: 3px solid var(--lk-focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .lk-focusable:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* Visually hidden but announced by screen readers. */
+.lk-sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+}

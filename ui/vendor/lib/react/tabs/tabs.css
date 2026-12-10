@@ -1,0 +1,131 @@
+@layer lk {
+.lk-tabs {
+  /* As a grid/flex child, min-width:auto would let a long tab row push past the
+     container instead of scrolling. */
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--lk-font);
+  color: var(--lk-text);
+}
+
+/* Positioning context for the overflow arrows; shrinks to the track like the list. */
+.lk-tabs__bar {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Segmented-control style track. */
+.lk-tabs__list {
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: var(--lk-radius-pill);
+  background: var(--lk-fill);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.lk-tabs__list::-webkit-scrollbar { display: none; }
+.lk-tabs__list.lk-glass { background: var(--lk-glass-bg); }
+
+.lk-tabs__list[data-fade-end] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.lk-tabs__list[data-fade-start] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px);
+  mask-image: linear-gradient(to right, transparent, #000 28px);
+}
+.lk-tabs__list[data-fade-start][data-fade-end] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+[dir="rtl"] .lk-tabs__list[data-fade-end],
+.lk-tabs__list[dir="rtl"][data-fade-end] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
+[dir="rtl"] .lk-tabs__list[data-fade-start],
+.lk-tabs__list[dir="rtl"][data-fade-start] {
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 28px);
+  mask-image: linear-gradient(to left, transparent, #000 28px);
+}
+
+.lk-tabs__tab {
+  position: relative;
+  flex: none;
+  min-height: 30px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--lk-radius-pill);
+  background: transparent;
+  color: var(--lk-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color 180ms ease;
+}
+/* Focus ring sits inside the track, where overflow would otherwise clip it. */
+.lk-tabs__tab.lk-focusable:focus-visible { outline-offset: -2px; }
+
+@media (hover: hover) {
+  .lk-tabs__tab:not([aria-selected="true"]):not([aria-disabled="true"]):hover { color: var(--lk-text); }
+}
+.lk-tabs__tab[aria-selected="true"] { color: var(--lk-text); }
+.lk-tabs__tab[aria-disabled="true"] { color: var(--lk-text-tertiary); cursor: default; }
+
+.lk-tabs__thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--lk-thumb);
+  box-shadow: var(--lk-thumb-shadow);
+}
+.lk-tabs__label { position: relative; }
+
+.lk-tabs__panel { margin-top: 16px; border-radius: var(--lk-radius-md); }
+.lk-tabs__panel.lk-focusable:focus-visible { outline-offset: 4px; }
+
+@media (forced-colors: active) {
+  .lk-tabs__thumb { background: Highlight; box-shadow: none; }
+  .lk-tabs__tab[aria-selected="true"] { color: HighlightText; }
+  .lk-tabs__tab[aria-disabled="true"] { color: GrayText; }
+}
+
+/* Overflow arrows: only on devices with a mouse, only on the side with hidden tabs. */
+.lk-tabs__arrow {
+  position: absolute;
+  top: 50%;
+  display: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--lk-text);
+  cursor: pointer;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.lk-tabs__arrow > svg { width: 13px; height: 13px; }
+.lk-tabs__arrow[data-side="start"] { inset-inline-start: 4px; }
+.lk-tabs__arrow[data-side="end"] { inset-inline-end: 4px; }
+[dir="rtl"] .lk-tabs__arrow > svg { transform: scaleX(-1); }
+@media (hover: hover) and (pointer: fine) {
+  .lk-tabs__arrow[data-visible] { display: grid; opacity: 1; }
+}
+@media (forced-colors: active) {
+  .lk-tabs__arrow { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+}
+}
