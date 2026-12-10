@@ -153,3 +153,96 @@ def blank(path: Path) -> Path:
 
 
 __all__ = ["plain", "form", "encrypted", "damaged", "jpeg", "png_alpha", "tiff_pages", "one_bit", "blank", "zlib", "A4", "LETTER"]
+
+
+# ---- Phase 2 corpus -----------------------------------------------------------------------
+def _noise_gray(w: int, h: int, seed: int, levels: tuple[int, ...] | None = None) -> Image.Image:
+    """Text-like gray pixels: a white page with dark 'lines'. Deterministic."""
+    import random
+
+    rnd = random.Random(seed)
+    im = Image.new("L", (w, h), 255)
+    px = im.load()
+    for y in range(20, h - 20, 14):
+        for x in range(20, w - 20):
+            if rnd.random() < 0.35:
+                for dy in range(5):
+                    px[x, y + dy] = rnd.choice(levels) if levels else rnd.randint(0, 120)
+    return im
+
+
+def _image_xobject(pdf, im: Image.Image, icc: bool = False, smask: Image.Image | None = None):
+    mode = im.mode
+    cs = {"L": Name.DeviceGray, "RGB": Name.DeviceRGB}[mode]
+    if icc:
+        prof = pdf.make_stream(_srgb_icc(), N=3)
+        cs = Array([Name.ICCBased, prof])
+    x = pdf.make_stream(zlib.compress(im.tobytes(), 1), Type=Name.XObject, Subtype=Name.Image, Width=im.width, Height=im.height,
+                        ColorSpace=cs, BitsPerComponent=8, Filter=Name.FlateDecode)
+    if smask is not None:
+        x.SMask = pdf.make_stream(zlib.compress(smask.tobytes(), 1), Type=Name.XObject, Subtype=Name.Image, Width=smask.width,
+                                  Height=smask.height, ColorSpace=Name.DeviceGray, BitsPerComponent=8, Filter=Name.FlateDecode)
+    return x
+
+
+def _srgb_icc() -> bytes:
+    from PIL import ImageCms
+
+    return ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+
+
+def _image_pages(path: Path, images: list, **kw) -> Path:
+    pdf = pikepdf.new()
+    for im in images:
+        pg = pdf.add_blank_page(page_size=(im.width * 0.5, im.height * 0.5))
+        x = _image_xobject(pdf, im, **kw)
+        pg.Resources = Dictionary(XObject=Dictionary(Im0=x))
+        pg.Contents = pdf.make_stream(f"q {im.width * 0.5} 0 0 {im.height * 0.5} 0 0 cm /Im0 Do Q".encode())
+    pdf.save(path)
+    return path
+
+
+def gray_rgb_scan(path: Path, pages: int = 2, icc: bool = False) -> Path:
+    """A 'phone scan' of a paper page stored as RGB although every pixel is gray."""
+    return _image_pages(path, [_noise_gray(400, 520, i).convert("RGB") for i in range(pages)], icc=icc)
+
+
+def bilevel_rgb_scan(path: Path) -> Path:
+    return _image_pages(path, [_noise_gray(400, 520, 7, levels=(0,)).convert("RGB")])
+
+
+def gray_rgb_with_smask(path: Path) -> Path:
+    im = _noise_gray(300, 300, 3).convert("RGB")
+    mask = Image.linear_gradient("L").resize((300, 300))
+    return _image_pages(path, [im], smask=mask)
+
+
+def jpeg_only(path: Path, tmp_jpeg: Path) -> Path:
+    jpeg(tmp_jpeg, size=(800, 600))
+    pdf = pikepdf.new()
+    data = tmp_jpeg.read_bytes()
+    for _ in range(2):
+        pg = pdf.add_blank_page(page_size=(400, 300))
+        x = pdf.make_stream(data, Type=Name.XObject, Subtype=Name.Image, Width=800, Height=600, ColorSpace=Name.DeviceRGB,
+                            BitsPerComponent=8)
+        x.Filter = Name.DCTDecode
+        pg.Resources = Dictionary(XObject=Dictionary(Im0=x))
+        pg.Contents = pdf.make_stream(b"q 400 0 0 300 0 0 cm /Im0 Do Q")
+    pdf.save(path)
+    return path
+
+
+def repeated_logo(folder: Path, copies: int = 3) -> list[Path]:
+    """Separate one-page PDFs that each embed the same logo image (as letterheads do)."""
+    logo = _noise_gray(200, 80, 42).convert("RGB")
+    out = []
+    for i in range(copies):
+        pdf = pikepdf.new()
+        font = _font(pdf)
+        pg = _page(pdf, font, f"Letter {i + 1}")
+        pg.Resources.XObject = Dictionary(Logo=_image_xobject(pdf, logo))
+        pg.Contents = pdf.make_stream(pg.Contents.read_bytes() + b" q 200 0 0 80 300 650 cm /Logo Do Q")
+        p = folder / f"letter{i + 1}.pdf"
+        pdf.save(p)
+        out.append(p)
+    return out

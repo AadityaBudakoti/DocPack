@@ -11,3 +11,4 @@ ui/node_modules/
 ui/dist-preview/
 .DS_Store
 Thumbs.db
+.superpowers/
