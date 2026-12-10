@@ -1,0 +1,47 @@
+@layer lk {
+.lk-seg {
+  /* Every segment is as wide as the widest label (Apple behaviour), never narrower than its own. */
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  max-width: 100%;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--lk-fill);
+  font-family: var(--lk-font);
+}
+.lk-seg--block { display: grid; width: 100%; grid-auto-columns: minmax(0, 1fr); }
+.lk-seg__item {
+  position: relative;
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--lk-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+.lk-seg[data-size="sm"] .lk-seg__item { height: 24px; font-size: 12px; padding: 0 8px; }
+.lk-seg__thumb { position: absolute; inset: 0; border-radius: inherit; background: var(--lk-thumb); box-shadow: var(--lk-thumb-shadow); }
+.lk-seg__content { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; white-space: nowrap; }
+.lk-seg--block .lk-seg__content > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lk-seg__content > svg { width: 16px; height: 16px; }
+@media (hover: hover) {
+  .lk-seg__item[data-state="off"]:not(:disabled):hover { background: var(--lk-fill-hover); }
+}
+.lk-seg__item:focus-visible { outline: 3px solid var(--lk-focus); outline-offset: 0; }
+.lk-seg__item:disabled { color: var(--lk-text-tertiary); }
+@media (pointer: coarse) {
+  .lk-seg__item { height: 36px; }
+}
+@media (forced-colors: active) {
+  .lk-seg__thumb { background: Highlight; }
+  .lk-seg__item[data-state="on"] { color: HighlightText; }
+}
+}

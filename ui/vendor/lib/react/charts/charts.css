@@ -1,0 +1,87 @@
+@layer lk {
+/* Shared chart styles: BarChart, Sparkline. Text uses the page colours; marks use the tone. */
+
+.lk-chart {
+  --lk-chart-grid: color-mix(in srgb, var(--lk-text) 9%, transparent);
+  --lk-chart-zero: color-mix(in srgb, var(--lk-text) 22%, transparent);
+  margin: 0;
+  min-width: 0;
+  font-family: var(--lk-font);
+  color: var(--lk-text);
+}
+.lk-chart__plot {
+  position: relative;
+  border-radius: var(--lk-radius-sm);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lk-chart__plot.lk-focusable:focus-visible { outline-offset: 6px; }
+.lk-chart__svg { display: block; overflow: visible; }
+.lk-chart__grid { stroke: var(--lk-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.lk-chart__zero { stroke: var(--lk-chart-zero); stroke-width: 1; shape-rendering: crispEdges; }
+.lk-chart__axis {
+  fill: var(--lk-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.lk-chart__axis[data-selected] { fill: var(--lk-text); font-weight: 600; }
+.lk-chart__bar { fill: var(--lk-tone-fill); }
+
+/* Callout pinned to the top of the plot, centred over the selected bar. */
+.lk-chart__callout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 5px 10px 6px;
+  border-radius: 10px;
+  background: var(--lk-surface);
+  box-shadow: 0 0 0 0.5px var(--lk-glass-stroke-outer), 0 4px 14px rgba(0, 0, 0, 0.1);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lk-chart__callout-label { font-size: 11px; font-weight: 600; color: var(--lk-text-secondary); text-transform: uppercase; letter-spacing: 0.02em; }
+.lk-chart__callout-value { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.lk-chart__callout-value small { font-size: 12px; font-weight: 500; color: var(--lk-text-secondary); }
+
+/* Sparkline */
+.lk-spark { position: relative; display: block; width: 100%; min-width: 0; color: var(--lk-tone); }
+.lk-spark svg { display: block; overflow: visible; }
+.lk-spark__line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lk-spark__bridge { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 2 4; stroke-linecap: round; opacity: 0.45; }
+.lk-spark__dot { fill: currentColor; stroke: var(--lk-surface); stroke-width: 2; }
+.lk-spark__halo { fill: currentColor; opacity: 0.18; }
+.lk-spark__rule { stroke: currentColor; stroke-width: 1; opacity: 0.35; }
+.lk-spark--interactive { cursor: crosshair; touch-action: pan-y; }
+.lk-spark__readout {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--lk-surface);
+  box-shadow: 0 0 0 0.5px var(--lk-glass-stroke-outer), 0 3px 10px rgba(0, 0, 0, 0.1);
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--lk-text);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.lk-spark__readout strong { font-size: 13px; }
+.lk-spark__readout span { color: var(--lk-text-secondary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-chart__callout { transition: none; }
+}
+@media (forced-colors: active) {
+  .lk-chart__bar { fill: Highlight; }
+  .lk-spark { color: CanvasText; }
+}
+}

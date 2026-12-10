@@ -1,0 +1,85 @@
+@layer lk {
+/* The native <dialog> is a full-viewport transparent layer; we draw our own backdrop
+   and panel inside it so both can animate in and out. */
+.lk-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lk-text);
+  font-family: var(--lk-font);
+  overflow: hidden;
+}
+.lk-dialog::backdrop { background: transparent; }
+.lk-dialog:not([open]) { display: none; }
+.lk-dialog[open] { display: grid; place-items: center; }
+
+.lk-dialog__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.lk-dialog__panel {
+  --lk-glass-bg: var(--lk-glass-bg-solid);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - 32px);
+  max-width: 440px;
+  max-height: calc(100dvh - 48px);
+  border-radius: var(--lk-radius-xl);
+  overflow: hidden;
+  outline: none;
+}
+
+.lk-dialog__header { padding: 24px 24px 0; }
+.lk-dialog__title { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
+.lk-dialog__desc { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--lk-text-secondary); }
+.lk-dialog__body { padding: 16px 24px 0; overflow: auto; overscroll-behavior: contain; font-size: 15px; line-height: 1.5; }
+.lk-dialog__body:last-child { padding-bottom: 24px; }
+.lk-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 20px 24px 24px;
+}
+
+/* Sheet: bottom-anchored, full width on phones, capped on wider screens. */
+.lk-dialog[data-variant="sheet"][open] { place-items: end center; }
+.lk-dialog[data-variant="sheet"] .lk-dialog__panel {
+  width: 100%;
+  max-width: 600px;
+  max-height: calc(100dvh - 40px);
+  border-radius: var(--lk-radius-xl) var(--lk-radius-xl) 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.lk-dialog__handle {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  cursor: grab;
+  touch-action: none;
+}
+.lk-dialog__handle:active { cursor: grabbing; }
+.lk-dialog__handle > span { width: 36px; height: 5px; border-radius: 3px; background: var(--lk-fill-hover); }
+.lk-dialog[data-variant="sheet"] .lk-dialog__header { padding-top: 4px; }
+@media (max-width: 520px) {
+  .lk-dialog[data-variant="sheet"] .lk-dialog__footer > * { flex: 1; }
+}
+
+@media (forced-colors: active) {
+  .lk-dialog__panel { border: 1px solid CanvasText; }
+}
+/* While the exit animation plays the page is already interactive again. */
+.lk-dialog[data-phase="closing"] { pointer-events: none; }
+}

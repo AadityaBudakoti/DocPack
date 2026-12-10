@@ -1,0 +1,30 @@
+@layer lk {
+.lk-tilt {
+  --lk-tilt-glare: rgba(255, 255, 255, 0.35);
+  position: relative;
+  border-radius: var(--lk-radius-lg);
+  color: var(--lk-text);
+  font-family: var(--lk-font);
+  overflow: hidden;
+  transform-origin: center;
+}
+[data-lk-theme="dark"] .lk-tilt { --lk-tilt-glare: rgba(255, 255, 255, 0.14); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-lk-theme="light"]) .lk-tilt { --lk-tilt-glare: rgba(255, 255, 255, 0.14); }
+}
+
+/* Only promote to its own layer while actually moving. */
+.lk-tilt[data-active] { will-change: transform; }
+
+.lk-tilt__glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+
+@media (forced-colors: active) {
+  .lk-tilt__glare { display: none; }
+}
+}
