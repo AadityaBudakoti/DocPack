@@ -180,3 +180,72 @@ class ScrubTests(_Dir):
                 self.assertTrue(any(word in p for p in found), (word, found))
             scrub(pdf, **self.ALL)
             self.assertEqual(leftovers(pdf, **self.ALL), [])
+
+
+FULL = {"compress": True, "reencode": True, "info": True, "attachments": False, "scripts": True, "password": None}
+
+
+class FinishTests(_Dir):
+    def _build(self, src: Path, password: str | None = None):
+        from docpack.assemble import build
+
+        with pikepdf.open(src, password=password or "") as pdf:
+            n = len(pdf.pages)
+        sources = {"s": {"path": str(src), "kind": "pdf", "name": src.name, "password": password, "flags": []}}
+        spec = {"pages": [{"src": "s", "index": i, "rotate": 0} for i in range(n)], "sources": sources, "options": {}}
+        raw = self.dir / ("raw_" + src.name)
+        return raw, build(spec, str(raw)), sources
+
+    def _finish(self, src: Path, **opts):
+        from docpack.finish import finish
+
+        raw, plan, sources = self._build(src)
+        out = self.dir / ("out_" + src.name)
+        plan["finish"] = finish(str(raw), str(out), {**FULL, **opts})
+        return raw, out, plan, sources
+
+    def _checks(self, out: Path, plan, sources, password=None):
+        from docpack.guard import check_pages, structure_check
+
+        return structure_check(str(out), plan, password) + check_pages(str(out), plan, sources, 0, len(plan["pages"]), password)
+
+    def test_finish_compress_check_passes(self):
+        raw, out, plan, sources = self._finish(corpus.gray_rgb_scan(self.dir / "scan.pdf"))
+        self.assertLess(out.stat().st_size, raw.stat().st_size)
+        self.assertEqual(plan["finish"]["bytes"], out.stat().st_size)
+        self.assertEqual(self._checks(out, plan, sources), [])
+
+    def test_lock_aes256(self):
+        _, out, plan, sources = self._finish(corpus.gray_rgb_scan(self.dir / "scan.pdf"), password="test-pw")
+        with self.assertRaises(pikepdf.PasswordError):
+            pikepdf.open(out)
+        with pikepdf.open(out, password="test-pw") as pdf:
+            self.assertEqual(pdf.encryption.R, 6)
+        self.assertTrue(plan["finish"]["encrypted"])
+        self.assertEqual(self._checks(out, plan, sources, "test-pw"), [])
+
+    def test_lock_unicode_password(self):
+        pw = "पासवर्ड🔒"
+        _, out, plan, sources = self._finish(corpus.plain(self.dir / "p.pdf", 2, "Doc"), password=pw)
+        with pikepdf.open(out, password=pw):
+            pass
+        pdfium.PdfDocument(str(out), password=pw).close()
+        self.assertEqual(self._checks(out, plan, sources, pw), [])
+
+    def test_guard_catches_leftover(self):
+        _, out, plan, sources = self._finish(corpus.metadata_heavy(self.dir / "m.pdf"), info=False)
+        plan["finish"]["scrub"]["info"] = True
+        problems = self._checks(out, plan, sources)
+        self.assertTrue(any("hidden info" in p for p in problems), problems)
+
+    def test_guard_wrong_lock(self):
+        _, out, plan, sources = self._finish(corpus.plain(self.dir / "p.pdf", 1, "Doc"))
+        plan["finish"]["encrypted"] = True
+        self.assertTrue(any("password" in p for p in self._checks(out, plan, sources)))
+
+    def test_fresh_id_and_no_producer(self):
+        src = corpus.metadata_heavy(self.dir / "m.pdf")
+        _, out, _, _ = self._finish(src)
+        with pikepdf.open(src) as a, pikepdf.open(out) as b:
+            self.assertNotEqual(bytes(a.trailer.ID[0]), bytes(b.trailer.ID[0]))
+            self.assertNotIn("/Producer", b.docinfo)
