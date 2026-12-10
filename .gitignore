@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+tests/_tmp/
+.coverage
+ui/node_modules/
+ui/dist-preview/
+.DS_Store
+Thumbs.db
