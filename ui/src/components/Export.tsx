@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Button, Checkbox, Dialog, NumberField, SegmentedControl, Switch } from "@lib/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useStore } from "../store";
-import type { Job, PlanPreview, RangeCheck, SplitBy } from "../types";
+import type { Job, Mode, OutputResult, PlanPreview, RangeCheck, SplitBy } from "../types";
 import { formatBytes, formatCount, plural, splitPath } from "../format";
 import { Badge, Meter } from "./ui";
-import { IconCheck, IconFolder, IconMerge, IconReveal, IconSplit, IconVerified, IconWarning } from "./icons";
+import { IconBroom, IconCheck, IconFolder, IconLock, IconMerge, IconReveal, IconSplit, IconVerified, IconWarning } from "./icons";
+import { OptionsPanel } from "./Options";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -72,7 +73,7 @@ export function ExportPanel() {
   const s = useStore();
   const [preview, setPreview] = useState<PlanPreview | null>(null);
   const [previewErr, setPreviewErr] = useState<string | null>(null);
-  const spec = s.buildSpec();
+  const spec = s.buildSpec(true);
   const specKey = useDebounced(JSON.stringify(spec), 260);
   const used = useMemo(() => [...new Set(s.pages.map((p) => p.src))].map((id) => s.sources[id]).filter(Boolean), [s.pages, s.sources]);
   const hasImages = used.some((x) => x?.kind === "image");
@@ -115,18 +116,28 @@ export function ExportPanel() {
       <h2 id="dp-export-h" className="dp-card__title">
         Make
       </h2>
-      <SegmentedControl<"merge" | "split">
+      <SegmentedControl<Mode>
         aria-label="What to make"
         value={s.mode}
         onValueChange={s.setMode}
         options={[
           { value: "merge", label: "One PDF", icon: <IconMerge size={16} /> },
           { value: "split", label: "Several PDFs", icon: <IconSplit size={16} /> },
+          { value: "clean", label: "Clean up", icon: <IconBroom size={16} />, disabled: !s.cleanable },
         ]}
       />
+      {!s.cleanable && s.pages.length > 0 && (
+        <p className="dp-muted dp-small dp-export__modehint">Clean up works on one PDF with its pages unchanged.</p>
+      )}
 
       <AnimatePresence mode="wait" initial={false}>
-        {s.mode === "merge" ? (
+        {s.mode === "clean" ? (
+          <motion.div key="clean" className="dp-export__body" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+            <p className="dp-small">
+              Makes a copy with the same pages, in the same order — just smaller, without hidden info, and locked if you choose. Forms, links and bookmarks keep working.
+            </p>
+          </motion.div>
+        ) : s.mode === "merge" ? (
           <motion.div key="merge" className="dp-export__body" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
             <div className="dp-field">
               <label htmlFor="dp-name" className="dp-field__label">
@@ -174,6 +185,8 @@ export function ExportPanel() {
         </div>
       )}
 
+      <OptionsPanel />
+
       <div className="dp-field">
         <span className="dp-field__label">Save to</span>
         <div className="dp-folder">
@@ -215,9 +228,14 @@ export function ExportPanel() {
         ) : null}
       </div>
 
-      <Button variant="filled" size="lg" className="dp-export__go" disabled={!!previewErr || !outputs.length || running} onClick={() => void s.startExport()}>
+      <Button variant="filled" size="lg" className="dp-export__go" disabled={!!previewErr || !outputs.length || running || !!s.lockProblem} onClick={() => void s.startExport()}>
         {outputs.length > 1 ? `Make ${formatCount(outputs.length)} PDFs` : "Make PDF"}
       </Button>
+      {s.lockProblem && outputs.length > 0 && (
+        <p className="dp-field__msg dp-small" data-tone="orange">
+          {s.lockProblem}
+        </p>
+      )}
       <p className="dp-export__trust dp-muted">
         <IconVerified size={15} /> Every page is compared with its original before anything is saved. Names already in use get a number, so nothing is overwritten.
       </p>
@@ -242,6 +260,7 @@ const EMPTY_JOB: Job = {
 
 const STAGES = [
   { id: "building", label: "Building" },
+  { id: "finishing", label: "Packing and cleaning" },
   { id: "checking", label: "Checking every page" },
   { id: "saving", label: "Saving" },
 ] as const;
@@ -346,7 +365,12 @@ export function JobDialog() {
                 ) : (
                   <Badge tone={r.status === "cancelled" ? "gray" : "red"}>{r.status === "cancelled" ? "Stopped" : "Not saved"}</Badge>
                 )}
-                {r.bytes !== undefined && <span className="dp-muted dp-small">{formatBytes(r.bytes)}</span>}
+                {r.bytes !== undefined && <SizeLine r={r} />}
+                {r.locked && (
+                  <Badge tone="blue" icon={<IconLock size={12} />}>
+                    Locked
+                  </Badge>
+                )}
                 {r.path && (
                   <Button size="sm" variant="plain" magnetic={false} leadingIcon={<IconReveal size={14} />} onClick={() => s.reveal(r.path!)} aria-label={`Show ${r.name} in its folder`}>
                     Show
@@ -376,5 +400,26 @@ export function JobDialog() {
         </ul>
       )}
     </Dialog>
+  );
+}
+
+function SizeLine({ r }: { r: OutputResult }) {
+  const after = r.bytes ?? 0;
+  const before = r.bytes_before;
+  const compact = r.notes.some((n) => n.startsWith("Already compact"));
+  if (!before || compact || after >= before) {
+    return (
+      <span className="dp-muted dp-small">
+        {formatBytes(after)}
+        {compact && " · already compact"}
+      </span>
+    );
+  }
+  const pct = Math.round((1 - after / before) * 100);
+  return (
+    <span className="dp-small dp-size" title={`${formatBytes(before)} before`}>
+      <span className="dp-muted">{formatBytes(before)} →</span> {formatBytes(after)}{" "}
+      {pct >= 1 && <strong className="dp-size__pct">{pct}% smaller</strong>}
+    </span>
   );
 }

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { useToast } from "@lib/react";
 import type { Api, Thumb } from "./api";
-import type { ExportSpec, Job, PlanPreview, Source, SplitBy } from "./types";
+import type { ExportSpec, Job, LockOption, Mode, PlanPreview, Source, SplitBy } from "./types";
 import { plural } from "./format";
 
 export interface WorkPage {
@@ -80,8 +80,10 @@ export interface Store {
   thumb: (src: string, index: number, width: number) => Promise<Thumb>;
   blankKeys: string[];
 
-  mode: "merge" | "split";
-  setMode: (m: "merge" | "split") => void;
+  mode: Mode;
+  setMode: (m: Mode) => void;
+  /** One PDF on the workbench with its pages untouched: the only case Clean up accepts. */
+  cleanable: boolean;
   splitBy: SplitBy;
   setSplitBy: (s: SplitBy) => void;
   ranges: string;
@@ -99,7 +101,31 @@ export interface Store {
   bookmarks: boolean;
   setBookmarks: (b: boolean) => void;
 
-  buildSpec: () => ExportSpec;
+  // Phase 2 "Before saving"
+  compress: boolean;
+  setCompress: (b: boolean) => void;
+  scrubInfo: boolean;
+  setScrubInfo: (b: boolean) => void;
+  scrubAttachments: boolean;
+  setScrubAttachments: (b: boolean) => void;
+  scrubScripts: boolean;
+  setScrubScripts: (b: boolean) => void;
+  lockOn: boolean;
+  setLockOn: (b: boolean) => void;
+  /** Re-use the password of the locked file(s) on the workbench (all share one pw_group). */
+  lockSame: boolean;
+  setLockSame: (b: boolean) => void;
+  lockPw: string;
+  setLockPw: (s: string) => void;
+  lockPw2: string;
+  setLockPw2: (s: string) => void;
+  /** The single password group shared by every locked source in the grid, or null. */
+  sharedLockSource: Source | null;
+  lockedSources: Source[];
+  lockProblem: string | null;
+
+  /** forPreview: the lock password is replaced so it isn't sent with every keystroke. */
+  buildSpec: (forPreview?: boolean) => ExportSpec;
   preview: (spec: ExportSpec) => Promise<PlanPreview>;
   job: Job | null;
   startExport: () => Promise<void>;
@@ -131,7 +157,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
   const [adding, setAdding] = useState(false);
   const [includeSigned, setIncludeSigned] = useState<Set<string>>(new Set());
   const [blank, setBlank] = useState<Record<string, number>>({});
-  const [mode, setMode] = useState<"merge" | "split">("merge");
+  const [mode, setModeRaw] = useState<Mode>("merge");
   const [splitBy, setSplitBy] = useState<SplitBy>("ranges");
   const [ranges, setRanges] = useState("");
   const [perRange, setPerRange] = useState(false);
@@ -140,6 +166,14 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
   const [outDir, setOutDir] = useState<string | null>(null);
   const [imagePage, setImagePage] = useState<"a4" | "letter" | "image">("a4");
   const [bookmarks, setBookmarks] = useState(true);
+  const [compress, setCompress] = useState(true);
+  const [scrubInfo, setScrubInfo] = useState(true);
+  const [scrubAttachments, setScrubAttachments] = useState(false);
+  const [scrubScripts, setScrubScripts] = useState(true);
+  const [lockOn, setLockOn] = useState(false);
+  const [lockSame, setLockSame] = useState(true);
+  const [lockPw, setLockPw] = useState("");
+  const [lockPw2, setLockPw2] = useState("");
   const [job, setJob] = useState<Job | null>(null);
   const [downloads, setDownloads] = useState("");
   const [stopped, setStopped] = useState(false);
@@ -334,18 +368,81 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
 
   const blankKeys = useMemo(() => pages.filter((p) => (blank[`${p.src}:${p.index}`] ?? 0) >= BLANK_THRESHOLD).map((p) => p.key), [blank, pages]);
 
+  // ---- Phase 2 options ---------------------------------------------------------------------------
+  const usedIds = useMemo(() => [...new Set(pages.map((p) => p.src))], [pages]);
+  const lockedSources = useMemo(
+    () => usedIds.map((id) => sources[id]).filter((x): x is Source => !!x && x.pw_group !== null),
+    [usedIds, sources],
+  );
+  const groups = useMemo(() => [...new Set(lockedSources.map((x) => x.pw_group))], [lockedSources]);
+  const sharedLockSource = groups.length === 1 ? lockedSources[0]! : null;
+  const groupKey = groups.join(",");
+  // Re-lock is pre-ticked whenever a locked file is on the workbench (decided with Aaditya).
+  // When the last locked file leaves, the auto-ticked lock goes with it (it would have no password).
+  const prevGroupKey = useRef("");
+  useEffect(() => {
+    if (groupKey) {
+      setLockOn(true);
+      setLockSame(groups.length === 1);
+    } else if (prevGroupKey.current) {
+      setLockOn(false);
+      setLockSame(true);
+    }
+    prevGroupKey.current = groupKey;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupKey]);
+  const lockProblem = !lockOn || (lockSame && sharedLockSource)
+    ? null
+    : !lockPw
+      ? "Type a password, or turn off Lock with password."
+      : lockPw !== lockPw2
+        ? "The two passwords don't match."
+        : null;
+
+  // Typed passwords don't outlive the files they were for.
+  useEffect(() => {
+    if (usedIds.length) return;
+    setLockPw("");
+    setLockPw2("");
+  }, [usedIds.length]);
+
+  const cleanable = useMemo(() => {
+    if (usedIds.length !== 1) return false;
+    const src = sources[usedIds[0]!];
+    if (!src || src.kind !== "pdf" || pages.length !== src.pages.length) return false;
+    return pages.every((p, i) => p.index === i && p.rotate === 0);
+  }, [usedIds, sources, pages]);
+  const setMode = useCallback((m: Mode) => setModeRaw(m), []);
+  useEffect(() => {
+    if (mode === "clean" && !cleanable) setModeRaw("merge");
+  }, [mode, cleanable]);
+
   // ---- export -------------------------------------------------------------------------------
-  const buildSpec = useCallback((): ExportSpec => {
-    const spec: ExportSpec = {
-      mode,
-      pages: pages.map((p) => ({ src: p.src, index: p.index, rotate: p.rotate })),
-      include_signed: [...includeSigned],
-      output: { dir: outDir, name: mode === "merge" && outName.trim() ? outName.trim() : null },
-      options: { image_page: imagePage, bookmarks },
-    };
-    if (mode === "split") spec.split = { by: splitBy, ranges, per_range: perRange, every, front_matter: true };
-    return spec;
-  }, [bookmarks, every, imagePage, includeSigned, mode, outDir, outName, pages, perRange, ranges, splitBy]);
+  const buildSpec = useCallback(
+    (forPreview = false): ExportSpec => {
+      const lock: LockOption = !lockOn
+        ? null
+        : (lockSame && sharedLockSource) || forPreview
+          ? { same: true }
+          : { password: lockPw };
+      const spec: ExportSpec = {
+        mode,
+        pages: pages.map((p) => ({ src: p.src, index: p.index, rotate: p.rotate })),
+        include_signed: [...includeSigned],
+        output: { dir: outDir, name: mode === "merge" && outName.trim() ? outName.trim() : null },
+        options: {
+          image_page: imagePage,
+          bookmarks,
+          compress,
+          scrub: { info: scrubInfo, attachments: scrubAttachments, scripts: scrubScripts },
+          lock,
+        },
+      };
+      if (mode === "split") spec.split = { by: splitBy, ranges, per_range: perRange, every, front_matter: true };
+      return spec;
+    },
+    [bookmarks, compress, every, imagePage, includeSigned, lockOn, lockPw, lockSame, mode, outDir, outName, pages, perRange, ranges, scrubAttachments, scrubInfo, scrubScripts, sharedLockSource, splitBy],
+  );
 
   const poll = useRef<number | null>(null);
   const pollJob = useCallback(() => {
@@ -411,6 +508,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
       blankKeys,
       mode,
       setMode,
+      cleanable,
       splitBy,
       setSplitBy,
       ranges,
@@ -427,6 +525,25 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
       setImagePage,
       bookmarks,
       setBookmarks,
+      compress,
+      setCompress,
+      scrubInfo,
+      setScrubInfo,
+      scrubAttachments,
+      setScrubAttachments,
+      scrubScripts,
+      setScrubScripts,
+      lockOn,
+      setLockOn,
+      lockSame,
+      setLockSame,
+      lockPw,
+      setLockPw,
+      lockPw2,
+      setLockPw2,
+      sharedLockSource,
+      lockedSources,
+      lockProblem,
       buildSpec,
       preview: (spec) => api.plan(spec),
       job,
@@ -446,7 +563,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
         }
       },
     }),
-    [api, sources, sourceOrder, pages, hist.past.length, hist.future.length, selection, select, addViaPicker, addDropped, adding, unlock, includeSigned, setSignedChoice, removeSource, clearAll, rotate, removePages, movePages, blank, thumb, blankKeys, mode, splitBy, ranges, perRange, every, outName, outDir, pickOutDir, imagePage, bookmarks, buildSpec, job, startExport, downloads, stopped],
+    [api, sources, sourceOrder, pages, hist.past.length, hist.future.length, selection, select, addViaPicker, addDropped, adding, unlock, includeSigned, setSignedChoice, removeSource, clearAll, rotate, removePages, movePages, blank, thumb, blankKeys, mode, splitBy, ranges, perRange, every, outName, outDir, pickOutDir, imagePage, bookmarks, compress, scrubInfo, scrubAttachments, scrubScripts, lockOn, lockSame, lockPw, lockPw2, sharedLockSource, lockedSources, lockProblem, cleanable, setMode, buildSpec, job, startExport, downloads, stopped],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
