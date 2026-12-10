@@ -1,0 +1,86 @@
+@layer lk {
+.lk-toasts {
+  position: fixed;
+  z-index: var(--lk-z-toast);
+  inset-inline: 0;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  font-family: var(--lk-font);
+}
+.lk-toasts__list {
+  position: relative;
+  width: min(380px, calc(100vw - 24px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: auto;
+  transition: height 240ms ease;
+}
+.lk-toasts__list:empty { pointer-events: none; }
+
+.lk-toast {
+  --lk-glass-bg: var(--lk-glass-bg-solid);
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 76px;
+  padding: 0 10px 0 16px;
+  border-radius: 22px;
+  color: var(--lk-text);
+  transform-origin: 50% 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.lk-toast:active { cursor: grabbing; }
+.lk-toast__icon { display: inline-flex; flex: none; color: var(--lk-tone); }
+.lk-toast__icon > svg { width: 22px; height: 22px; }
+.lk-toast__text { flex: 1; min-width: 0; }
+.lk-toast__title,
+.lk-toast__desc {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lk-toast__title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.lk-toast__desc { margin-top: 2px; font-size: 13px; color: var(--lk-text-secondary); }
+.lk-toast__action {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lk-tone-tint);
+  color: var(--lk-tone-on-tint);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lk-toast__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lk-text-secondary);
+  cursor: pointer;
+}
+.lk-toast__close > svg { width: 14px; height: 14px; }
+@media (hover: hover) {
+  .lk-toast__close:hover { background: var(--lk-fill); }
+}
+
+@media (forced-colors: active) {
+  .lk-toast { border: 1px solid CanvasText; }
+}
+}

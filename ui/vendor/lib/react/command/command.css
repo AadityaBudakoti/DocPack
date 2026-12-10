@@ -1,0 +1,80 @@
+@layer lk {
+/* Palette sits in the upper third, where the eye already is. */
+.lk-dialog.lk-cmd[open] { place-items: start center; padding-top: min(18vh, 140px); }
+.lk-cmd .lk-dialog__header { display: none; }
+.lk-cmd .lk-dialog__body { padding: 0; display: flex; flex-direction: column; min-height: 0; }
+.lk-cmd .lk-dialog__panel { max-height: min(520px, calc(100dvh - 40px)); }
+
+.lk-cmd__search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--lk-fill);
+}
+.lk-cmd__search > svg { width: 20px; height: 20px; flex: none; color: var(--lk-text-secondary); }
+.lk-cmd__input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--lk-text);
+  font: inherit;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+.lk-cmd__input::placeholder { color: var(--lk-text-secondary); }
+.lk-cmd__esc,
+.lk-cmd__shortcut kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--lk-fill);
+  color: var(--lk-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.lk-cmd__list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 8px 10px;
+  scroll-padding: 8px;
+}
+.lk-cmd__heading {
+  padding: 10px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lk-text-secondary);
+}
+.lk-cmd__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 15px;
+  cursor: pointer;
+  user-select: none;
+}
+.lk-cmd__option[data-active] { background: var(--lk-tone-fill); color: var(--lk-tone-on-fill); }
+.lk-cmd__option[data-active] .lk-cmd__shortcut kbd { background: rgba(255, 255, 255, 0.2); color: inherit; }
+.lk-cmd__option[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.lk-cmd__icon { display: inline-flex; flex: none; }
+.lk-cmd__icon > svg { width: 18px; height: 18px; }
+.lk-cmd__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-cmd__label mark { background: none; color: inherit; font-weight: 700; }
+.lk-cmd__shortcut { display: inline-flex; gap: 4px; }
+.lk-cmd__empty { margin: 0; padding: 28px 12px; text-align: center; color: var(--lk-text-secondary); font-size: 15px; }
+
+@media (forced-colors: active) {
+  .lk-cmd__option[data-active] { background: Highlight; color: HighlightText; }
+}
+}

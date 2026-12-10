@@ -1,0 +1,146 @@
+@layer lk {
+.lk-button {
+  --_h: 36px;
+  --_px: 16px;
+  --_fs: 15px;
+  --_gap: 6px;
+  --_bg: var(--lk-tone-fill);
+  --_bg-hover: color-mix(in srgb, var(--lk-tone-fill) 90%, #000);
+  --_bg-press: color-mix(in srgb, var(--lk-tone-fill) 82%, #000);
+  --_fg: var(--lk-tone-on-fill);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--_h);
+  max-width: 100%;
+  padding: 0 var(--_px);
+  border: 0;
+  border-radius: var(--lk-radius-pill);
+  background: var(--_bg);
+  color: var(--_fg);
+  font-family: var(--lk-font);
+  font-size: var(--_fs);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; /* no 300ms double-tap delay */
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.lk-button[data-size="sm"] { --_h: 28px; --_px: 12px; --_fs: 13px; --_gap: 4px; }
+.lk-button[data-size="lg"] { --_h: 48px; --_px: 24px; --_fs: 17px; --_gap: 8px; }
+
+/* Touch targets: small buttons still get a 44px hit area on touch screens. */
+@media (pointer: coarse) {
+  .lk-button[data-size="sm"]::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+.lk-button--block { display: flex; width: 100%; }
+.lk-button--icon { padding: 0; width: var(--_h); }
+
+.lk-button[data-variant="tinted"] {
+  --_bg: var(--lk-tone-tint);
+  --_bg-hover: color-mix(in srgb, var(--lk-tone-tint) 94%, var(--lk-tone-fill));
+  --_bg-press: color-mix(in srgb, var(--lk-tone-tint) 90%, var(--lk-tone-fill));
+  --_fg: var(--lk-tone-on-tint);
+  /* The hover/press background is a touch darker, so pull the label toward the
+     theme's text colour to keep 4.5:1 (darker in light mode, lighter in dark). */
+  --_fg-strong: color-mix(in srgb, var(--lk-tone-on-tint) 80%, var(--lk-text));
+}
+.lk-button[data-variant="plain"] {
+  --_bg: transparent;
+  --_bg-hover: var(--lk-fill);
+  --_bg-press: var(--lk-fill-hover);
+  --_fg: var(--lk-tone);
+}
+.lk-button[data-variant="glass"] {
+  --_fg: var(--lk-text);
+  background: var(--lk-glass-surface);
+}
+
+/* Toggles: a pressed tinted button becomes filled; a pressed glass/plain icon takes the tone colour. */
+.lk-button[data-variant="tinted"][aria-pressed="true"] {
+  --_bg: var(--lk-tone-fill);
+  --_bg-hover: color-mix(in srgb, var(--lk-tone-fill) 90%, #000);
+  --_bg-press: color-mix(in srgb, var(--lk-tone-fill) 82%, #000);
+  --_fg: var(--lk-tone-on-fill);
+}
+.lk-button[data-variant="glass"][aria-pressed="true"],
+.lk-button[data-variant="plain"][aria-pressed="true"] {
+  --_fg: var(--lk-tone);
+}
+.lk-button[data-variant="glass"][aria-pressed="true"] { color: var(--lk-tone); }
+.lk-button__pop { display: inline-flex; align-items: center; gap: inherit; }
+.lk-button__pop > svg { width: 1.1em; height: 1.1em; }
+
+/* Hover only where hover exists; avoids "stuck" hover after a tap on phones. */
+@media (hover: hover) {
+  .lk-button:not(:disabled):not([aria-disabled="true"]):hover { background: var(--_bg-hover); }
+  .lk-button[data-variant="tinted"]:not(:disabled):not([aria-disabled="true"]):hover { color: var(--_fg-strong); }
+  .lk-button[data-variant="glass"]:not(:disabled):not([aria-disabled="true"]):hover {
+    --lk-glass-bg: color-mix(in srgb, var(--lk-glass-bg-solid) 72%, transparent);
+  }
+}
+.lk-button:not(:disabled):not([aria-disabled="true"]):active { background: var(--_bg-press); }
+.lk-button[data-variant="tinted"]:not(:disabled):not([aria-disabled="true"]):active { color: var(--_fg-strong); }
+.lk-button[data-variant="glass"]:not(:disabled):not([aria-disabled="true"]):active {
+  --lk-glass-bg: color-mix(in srgb, var(--lk-glass-bg-solid) 88%, transparent);
+}
+
+.lk-button:disabled { opacity: 0.38; cursor: default; }
+.lk-button[data-loading] { cursor: progress; }
+
+.lk-button__content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--_gap);
+  min-width: 0;
+}
+.lk-button[data-loading] .lk-button__content { visibility: hidden; }
+
+.lk-button__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lk-button__icon { display: inline-flex; flex: none; }
+.lk-button__icon > svg { width: 1.1em; height: 1.1em; }
+
+/* Activity indicator: eight spokes, fading in sequence. */
+.lk-button__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1.15em;
+  height: 1.15em;
+}
+.lk-button__spinner > i {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 0.07em);
+  width: 0.14em;
+  height: 0.32em;
+  border-radius: 1em;
+  background: currentColor;
+  transform-origin: 50% 0.575em;
+  animation: lk-spoke 1s linear infinite;
+}
+@keyframes lk-spoke {
+  from { opacity: 1; }
+  to { opacity: 0.2; }
+}
+
+@media (forced-colors: active) {
+  .lk-button { border: 1px solid ButtonText; }
+  .lk-button:disabled { color: GrayText; border-color: GrayText; opacity: 1; }
+}
+}

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docpack"
+version = "0.1.0"
+description = "Offline PDF workbench: merge, split, reorder and rotate with every page verified. Originals are never changed."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pikepdf>=9.0,<11", "pypdfium2>=4.30,<6", "Pillow>=10.0"]
+
+[project.optional-dependencies]
+heic = ["pillow-heif>=0.16"]
+
+[project.scripts]
+docpack = "docpack.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["docpack*"]
+
+[tool.setuptools.package-data]
+docpack = ["static/*"]

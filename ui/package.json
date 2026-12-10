@@ -1,0 +1,28 @@
+{
+  "name": "docpack-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "DocPack workbench. Built into ../docpack/static; end users never need Node.",
+  "scripts": {
+    "dev": "vite --mode preview",
+    "build": "tsc --noEmit && vite build",
+    "preview:file": "vite build --mode preview",
+    "typecheck": "tsc --noEmit",
+    "sync-lib": "node scripts/sync-lib.mjs"
+  },
+  "dependencies": {
+    "motion": "^15.0.1",
+    "radix-ui": "^1.8.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
