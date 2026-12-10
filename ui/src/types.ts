@@ -25,6 +25,8 @@ export interface Source {
   wrong_password: boolean;
   blocked: string | null;
   uploaded: boolean;
+  /** Sources unlocked with the same password share a number. The password itself never comes back. */
+  pw_group: number | null;
 }
 
 export interface AddResult {
@@ -39,6 +41,9 @@ export interface OutputResult {
   status: "done" | "failed" | "cancelled";
   path?: string;
   bytes?: number;
+  /** Size before Phase 2 finishing: the original file for Clean up, the plain assembled PDF otherwise. */
+  bytes_before?: number;
+  locked?: boolean;
   problems: string[];
   notes: string[];
   error?: string;
@@ -47,7 +52,7 @@ export interface OutputResult {
 export interface Job {
   id: string;
   status: "running" | "done" | "failed" | "cancelled";
-  stage: "starting" | "building" | "checking" | "saving" | "done";
+  stage: "starting" | "building" | "finishing" | "checking" | "saving" | "done";
   outputs_total: number;
   outputs_done: number;
   pages_total: number;
@@ -66,13 +71,25 @@ export interface AppState {
 
 export type SplitBy = "ranges" | "every" | "single" | "bookmarks";
 
+export type Mode = "merge" | "split" | "clean";
+
+export type LockOption = { same: true } | { password: string } | null;
+
+export interface ExportOptions {
+  image_page: "a4" | "letter" | "image";
+  bookmarks: boolean;
+  compress: boolean;
+  scrub: { info: boolean; attachments: boolean; scripts: boolean };
+  lock: LockOption;
+}
+
 export interface ExportSpec {
-  mode: "merge" | "split";
+  mode: Mode;
   pages: { src: string; index: number; rotate: number }[];
   include_signed: string[];
   split?: { by: SplitBy; ranges?: string; per_range?: boolean; every?: number; front_matter?: boolean };
   output?: { dir?: string | null; name?: string | null };
-  options?: { image_page: "a4" | "letter" | "image"; bookmarks: boolean };
+  options?: ExportOptions;
 }
 
 export interface PlanPreview {
