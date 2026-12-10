@@ -1,0 +1,63 @@
+@layer lk {
+.lk-check {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: var(--lk-font);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--lk-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Invisible but still focusable, clickable and announced. */
+.lk-check__input {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+  z-index: 1; /* the real input stays on top, so taps always hit it directly */
+}
+.lk-check__box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -1px;
+  border-radius: 7px;
+  /* 3:1 border against the page: the unchecked box must be findable. */
+  box-shadow: inset 0 0 0 1.5px var(--lk-check-border);
+  background: var(--lk-surface);
+  color: var(--lk-tone-on-fill);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+  --lk-check-border: var(--lk-field-border);
+}
+.lk-check__box > svg { width: 18px; height: 18px; }
+.lk-check__box[data-state="on"],
+.lk-check__box[data-state="mixed"] {
+  background: var(--lk-tone-fill);
+  box-shadow: none;
+}
+.lk-check__input:focus-visible + .lk-check__box {
+  outline: 3px solid var(--lk-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .lk-check:not([data-disabled]):hover .lk-check__box[data-state="off"] { --lk-check-border: var(--lk-tone); }
+}
+.lk-check:not([data-disabled]):active .lk-check__box { transform: scale(0.94); }
+.lk-check__box { transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease; }
+.lk-check__text { display: grid; gap: 2px; }
+.lk-check__desc { font-size: 13px; color: var(--lk-text-secondary); }
+.lk-check[data-disabled] { opacity: 0.4; cursor: default; }
+
+@media (forced-colors: active) {
+  .lk-check__box { border: 1.5px solid ButtonText; box-shadow: none; }
+  .lk-check__box[data-state="on"], .lk-check__box[data-state="mixed"] { background: Highlight; color: HighlightText; }
+}
+}

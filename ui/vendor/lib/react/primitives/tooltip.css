@@ -1,0 +1,31 @@
+@layer lk {
+.lk-tooltip {
+  z-index: var(--lk-z-tooltip);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--lk-glass-bg-solid) 96%, transparent);
+  box-shadow: 0 0 0 0.5px var(--lk-glass-stroke-outer), 0 4px 14px rgba(0, 0, 0, 0.14);
+  color: var(--lk-text);
+  font-family: var(--lk-font);
+  font-size: 12px;
+  line-height: 1.3;
+  pointer-events: none;
+  user-select: none;
+}
+.lk-tooltip[data-state="delayed-open"],
+.lk-tooltip[data-state="instant-open"] { animation: lk-tip-in 120ms ease-out; }
+.lk-tooltip[data-state="closed"] { animation: lk-tip-out 90ms ease-in forwards; }
+@keyframes lk-tip-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@keyframes lk-tip-out { to { opacity: 0; } }
+.lk-tooltip__kbd { color: var(--lk-text-secondary); }
+@media (prefers-reduced-motion: reduce) {
+  .lk-tooltip[data-state] { animation-duration: 1ms; }
+}
+@media (forced-colors: active) {
+  .lk-tooltip { border: 1px solid CanvasText; }
+}
+}

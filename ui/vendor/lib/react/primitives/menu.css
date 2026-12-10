@@ -1,0 +1,142 @@
+@layer lk {
+/* Menus, menu bar, popovers and tooltips share the floating-surface look. */
+
+.lk-menu,
+.lk-popover {
+  --lk-glass-bg: color-mix(in srgb, var(--lk-glass-bg-solid) 82%, transparent);
+  --lk-glass-blur: 30px;
+  z-index: var(--lk-z-popover);
+  border-radius: 12px;
+  color: var(--lk-text);
+  font-family: var(--lk-font);
+  outline: none;
+}
+
+.lk-menu {
+  min-width: 220px;
+  max-height: var(--radix-dropdown-menu-content-available-height, 80vh);
+  padding: 5px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+/* Quick in, slightly slower out — like macOS. Origin follows the side it opened from. */
+.lk-menu[data-state="open"],
+.lk-popover[data-state="open"] {
+  animation: lk-float-in 140ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+/* Menus close instantly, as on macOS. An exit animation would keep the old menu mounted
+   while the next one opens; its "focus moved outside" handling then closes the new menu,
+   breaking ←/→ and hover between menu-bar menus and submenus. Popovers can fade. */
+.lk-popover[data-state="closed"] {
+  animation: lk-float-out 120ms ease-in forwards;
+}
+/* Menu-bar menus appear instantly, as on macOS. An entrance animation here also breaks
+   moving between menus (←/→ or hovering the next title): Radix closes the incoming menu. */
+.lk-menu--bar[data-state="open"] { animation: none; }
+.lk-menu { transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-context-menu-content-transform-origin, var(--radix-menubar-content-transform-origin, top left))); }
+.lk-popover { transform-origin: var(--radix-popover-content-transform-origin); }
+
+@keyframes lk-float-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes lk-float-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.lk-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px 0 4px;
+  border-radius: 6px;
+  cursor: default;
+  user-select: none;
+  outline: none;
+  scroll-margin: 5px;
+}
+@media (pointer: coarse) {
+  .lk-menu__item { min-height: 40px; font-size: 15px; }
+}
+.lk-menu__item[data-highlighted] {
+  background: var(--lk-tone-fill);
+  color: var(--lk-tone-on-fill);
+}
+.lk-menu__item[data-state="open"]:not([data-highlighted]) { background: var(--lk-fill-hover); }
+.lk-menu__item[data-disabled] { color: var(--lk-text-tertiary); }
+.lk-menu__item--destructive { color: var(--lk-red); }
+.lk-menu__item--destructive[data-highlighted] { background: var(--lk-red-fill); color: var(--lk-red-on-fill); }
+
+.lk-menu__check {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.lk-menu__check svg { width: 14px; height: 14px; }
+.lk-menu__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-menu__shortcut {
+  margin-inline-start: 24px;
+  color: var(--lk-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.lk-menu__item[data-highlighted] .lk-menu__shortcut { color: inherit; opacity: 0.85; }
+.lk-menu__item[data-disabled] .lk-menu__shortcut { color: inherit; }
+.lk-menu__chevron { display: inline-flex; margin-inline-start: 12px; }
+.lk-menu__chevron svg { width: 12px; height: 12px; }
+[dir="rtl"] .lk-menu__chevron svg { transform: scaleX(-1); }
+.lk-menu__sep { height: 1px; margin: 5px 10px; background: var(--lk-fill-hover); }
+.lk-menu__label {
+  padding: 6px 10px 3px 28px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lk-text-secondary);
+}
+
+/* Keyboard shortcuts (also used outside menus) */
+.lk-kbd {
+  font: inherit;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* Menu bar */
+.lk-menubar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 6px;
+  font-family: var(--lk-font);
+  font-size: 13px;
+}
+.lk-menubar__trigger {
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lk-text);
+  font: inherit;
+  cursor: default;
+  outline: none;
+}
+.lk-menubar__trigger:first-child { font-weight: 600; }
+.lk-menubar__trigger[data-highlighted],
+.lk-menubar__trigger[data-state="open"] { background: var(--lk-fill-hover); }
+.lk-menubar__trigger:focus-visible { outline: 3px solid var(--lk-focus); outline-offset: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-menu[data-state="open"],
+  .lk-popover[data-state] { animation-duration: 1ms; }
+}
+@media (forced-colors: active) {
+  .lk-menu, .lk-popover { border: 1px solid CanvasText; }
+  .lk-menu__item[data-highlighted] { background: Highlight; color: HighlightText; }
+}
+}

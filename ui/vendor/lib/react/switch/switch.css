@@ -1,0 +1,61 @@
+@layer lk {
+.lk-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--lk-font);
+  font-size: 15px;
+  color: var(--lk-text);
+  -webkit-tap-highlight-color: transparent;
+}
+.lk-switch__track {
+  position: relative;
+  display: inline-flex;
+  justify-content: flex-start;
+  align-items: center;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lk-fill-hover);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 220ms ease;
+}
+.lk-switch__track[data-checked] {
+  justify-content: flex-end;
+  background: var(--lk-tone-fill);
+}
+.lk-switch__thumb {
+  display: block;
+  width: 27px;
+  height: 27px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transition: width 180ms ease;
+}
+/* The thumb stretches while pressed, like the real thing. */
+.lk-switch__track:not(:disabled):active .lk-switch__thumb { width: 33px; }
+.lk-switch__label { cursor: pointer; user-select: none; }
+.lk-switch[data-disabled] { opacity: 0.4; }
+.lk-switch[data-disabled] .lk-switch__track,
+.lk-switch[data-disabled] .lk-switch__label { cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-switch__track, .lk-switch__thumb { transition: none; }
+}
+@media (forced-colors: active) {
+  .lk-switch__track { border: 1px solid ButtonText; }
+  .lk-switch__track[data-checked] { background: Highlight; }
+  .lk-switch__thumb { background: ButtonText; }
+}
+/* The off-track matches Apple's, which is below the 3:1 non-text contrast guideline.
+   Users who ask for more contrast get a track and outline that pass. */
+@media (prefers-contrast: more) {
+  .lk-switch__track:not([data-checked]) { background: #8a8a8e; }
+  .lk-switch__thumb { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); }
+}
+}
