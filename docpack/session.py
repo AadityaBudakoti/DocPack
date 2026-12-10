@@ -320,7 +320,7 @@ class Session:
             o = self.options(spec)
             if not (o["compress"] or o["info"] or o["attachments"] or o["scripts"] or (spec.get("options") or {}).get("lock")):
                 raise ExportError("Turn on at least one option to clean up.")
-            return [OutputPlan(sanitize_name(f"{stem}_clean.pdf"), pages, clean=True)]
+            return [OutputPlan(sanitize_name(_pdf(out_name or f"{stem}_clean.pdf")), pages, clean=True)]
         if mode == "merge":
             many = len({p["src"] for p in pages}) > 1
             name = out_name or f"{stem}_{'merged' if many else 'edited'}_{today}.pdf"

@@ -397,3 +397,60 @@ class SessionPhase2Tests(_Dir):
         job = self.wait(s)
         self.assertEqual(job["status"], "done", job)
         self.assertIn("arch.pdf was PDF/A; removing hidden info means the copy is no longer PDF/A.", job["results"][0]["notes"])
+
+
+class CliTests(_Dir):
+    def setUp(self):
+        import os
+        from unittest import mock
+
+        super().setUp()
+        self.env = mock.patch.dict(os.environ, {"DOCPACK_DATA_DIR": str(_tmp_root() / "data")})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def test_clean_command(self):
+        from docpack.__main__ import main
+
+        f = corpus.gray_rgb_scan(self.dir / "scan.pdf")
+        out = self.dir / "small.pdf"
+        self.assertEqual(main(["clean", str(f), "-o", str(out)]), 0)
+        self.assertLess(out.stat().st_size, f.stat().st_size)
+
+    def test_merge_lock_from_env(self):
+        import os
+        from unittest import mock
+
+        from docpack.__main__ import main
+
+        a = corpus.plain(self.dir / "a.pdf", 1, "A")
+        b = corpus.plain(self.dir / "b.pdf", 1, "B")
+        out = self.dir / "both.pdf"
+        with mock.patch.dict(os.environ, {"DOCPACK_OUT_PASSWORD": "pw-env"}):
+            self.assertEqual(main(["merge", str(a), str(b), "-o", str(out), "--lock"]), 0)
+        with self.assertRaises(pikepdf.PasswordError):
+            pikepdf.open(out)
+        pikepdf.open(out, password="pw-env").close()
+
+    def test_lock_prompt_mismatch(self):
+        import os
+        from unittest import mock
+
+        from docpack.__main__ import main
+
+        a = corpus.plain(self.dir / "a.pdf", 1, "A")
+        env = {k: v for k, v in os.environ.items() if k != "DOCPACK_OUT_PASSWORD"}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch("getpass.getpass", side_effect=["one", "two"]):
+            self.assertEqual(main(["clean", str(a), "--lock"]), 2)
+        self.assertFalse((self.dir / "a_clean.pdf").exists())
+
+    def test_option_flags(self):
+        from docpack.__main__ import main
+
+        f = corpus.metadata_heavy(self.dir / "m.pdf")
+        out = self.dir / "kept.pdf"
+        self.assertEqual(main(["clean", str(f), "-o", str(out), "--keep-info", "--remove-attachments", "--keep-scripts"]), 0)
+        with pikepdf.open(out) as pdf:
+            self.assertIn("/Author", pdf.docinfo)
+            self.assertEqual(len(pdf.attachments), 0)
+            self.assertIn("/OpenAction", pdf.Root)
