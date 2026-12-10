@@ -1,4 +1,4 @@
-"""`python -m docpack` opens the workbench. Also: merge / split / info from a terminal."""
+"""`python -m docpack` opens the workbench. Also: merge / split / clean / info from a terminal."""
 
 from __future__ import annotations
 
@@ -27,7 +27,11 @@ def _wait(session) -> dict:
 def _report(job: dict) -> int:
     for r in job["results"]:
         if r["status"] == "done":
-            print(f"✓ {r['path']}  ({r['pages']} page{'s' if r['pages'] != 1 else ''}, verified)")
+            size = ""
+            if r.get("bytes_before"):
+                size = f", {r['bytes_before'] / 1024:,.0f} KB → {r['bytes'] / 1024:,.0f} KB"
+            lock = ", locked" if r.get("locked") else ""
+            print(f"✓ {r['path']}  ({r['pages']} page{'s' if r['pages'] != 1 else ''}, verified{size}{lock})")
         else:
             print(f"✗ {r['name']}: {r.get('error')}")
             for p in r.get("problems", []):
@@ -61,7 +65,41 @@ def _load(session, paths: list[str], password: str | None, include_signed: bool)
     return pages, signed  # type: ignore[return-value]
 
 
+class _Mismatch(Exception):
+    pass
+
+
+def _out_password() -> str:
+    """--lock: never a command-line argument (shell history). Env var for scripts, else prompt twice."""
+    env = os.environ.get("DOCPACK_OUT_PASSWORD")
+    if env:
+        return env
+    import getpass
+
+    first = getpass.getpass("Password for the new file: ")
+    if not first or first != getpass.getpass("Type it again: "):
+        raise _Mismatch
+    return first
+
+
+def _options(ns) -> dict:
+    return {
+        "compress": not ns.no_compress,
+        "scrub": {"info": not ns.keep_info, "attachments": ns.remove_attachments, "scripts": not ns.keep_scripts},
+        "lock": {"password": _out_password()} if ns.lock else None,
+    }
+
+
+def _safe_stdout() -> None:
+    """Windows pipes and old consoles use cp1252: print ✓/→ as '?' rather than crash."""
+    try:
+        sys.stdout.reconfigure(errors="replace")  # type: ignore[union-attr]
+    except (AttributeError, ValueError):
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _safe_stdout()
     ap = argparse.ArgumentParser(prog="docpack", description="Offline PDF workbench. Every page verified, originals never touched.")
     ap.add_argument("--version", action="version", version=f"DocPack {__version__}")
     sub = ap.add_subparsers(dest="cmd")
@@ -80,12 +118,21 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--bookmarks", action="store_true", help="one file per top-level bookmark")
     sp.add_argument("--separate", action="store_true", help="with --ranges: one file per range")
     sp.add_argument("-d", "--dir", help="output folder (default: next to the file)")
+    c = sub.add_parser("clean", help="Make a PDF smaller, remove hidden info and/or lock it (pages unchanged).")
+    c.add_argument("file")
+    c.add_argument("-o", "--output", help="Output file (default: NAME_clean.pdf next to the file).")
     i = sub.add_parser("info", help="Show what DocPack sees in a file.")
     i.add_argument("file")
-    for p in (m, sp, i):
+    for p in (m, sp, c, i):
         p.add_argument("--password", help="password for locked PDFs")
-    for p in (m, sp):
+    for p in (m, sp, c):
         p.add_argument("--include-signed", action="store_true", help="allow changing digitally signed PDFs (removes the signature)")
+        p.add_argument("--no-compress", action="store_true", help="don't make the file smaller")
+        p.add_argument("--keep-info", action="store_true", help="keep author, software, dates and other hidden info")
+        p.add_argument("--remove-attachments", action="store_true", help="remove embedded attachments")
+        p.add_argument("--keep-scripts", action="store_true", help="keep scripts and automatic actions")
+        p.add_argument("--lock", action="store_true",
+                       help="lock the new file with AES-256 (asks for the password, or reads DOCPACK_OUT_PASSWORD)")
 
     ns = ap.parse_args(argv)
     if ns.cmd in (None, "ui"):
@@ -95,6 +142,11 @@ def main(argv: list[str] | None = None) -> int:
 
     from docpack.session import ExportError, Session
 
+    try:
+        options = _options(ns) if ns.cmd in ("merge", "split", "clean") else {}
+    except _Mismatch:
+        print("Passwords don't match.")
+        return 2
     session = Session()
     try:
         if ns.cmd == "info":
@@ -115,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
         if ns.cmd == "merge":
             pages, signed = _load(session, ns.files, ns.password, ns.include_signed)
             out = os.path.abspath(ns.output)
-            session.start_export({"mode": "merge", "pages": pages, "include_signed": signed,
+            session.start_export({"mode": "merge", "pages": pages, "include_signed": signed, "options": options,
                                   "output": {"dir": os.path.dirname(out), "name": os.path.basename(out)}})
             return _report(_wait(session))
         if ns.cmd == "split":
@@ -123,8 +175,16 @@ def main(argv: list[str] | None = None) -> int:
             split = ({"by": "ranges", "ranges": ns.ranges, "per_range": ns.separate} if ns.ranges else
                      {"by": "every", "every": ns.every} if ns.every else
                      {"by": "single"} if ns.single else {"by": "bookmarks"})
-            session.start_export({"mode": "split", "pages": pages, "split": split, "include_signed": signed,
+            session.start_export({"mode": "split", "pages": pages, "split": split, "include_signed": signed, "options": options,
                                   "output": {"dir": ns.dir} if ns.dir else {}})
+            return _report(_wait(session))
+        if ns.cmd == "clean":
+            pages, signed = _load(session, [ns.file], ns.password, ns.include_signed)
+            output = {}
+            if ns.output:
+                out = os.path.abspath(ns.output)
+                output = {"dir": os.path.dirname(out), "name": os.path.basename(out)}
+            session.start_export({"mode": "clean", "pages": pages, "include_signed": signed, "options": options, "output": output})
             return _report(_wait(session))
     except ExportError as exc:
         print(exc)

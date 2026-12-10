@@ -6,6 +6,8 @@
    differ inside those annotations' rectangles.
 3. Image pages: the embedded image matches the original (JPEG bytes, or decoded pixels).
 4. The number of form-field widgets matches what the builder said it wrote.
+5. Phase 2: a locked file must not open without its password and must be AES-256; hidden info,
+   attachments and scripts the user asked to remove must really be gone.
 """
 
 from __future__ import annotations
@@ -20,12 +22,35 @@ from docpack.images import embedded_image_digest, image_ref
 CHECK_DPI = 72
 
 
-def structure_check(out_path: str, plan: dict[str, Any]) -> list[str]:
+def _lock_problems(out_path: str, password: str | None) -> list[str]:
     import pikepdf
 
-    problems: list[str] = []
     try:
-        pdf = pikepdf.open(long_path(out_path))
+        with pikepdf.open(long_path(out_path)):
+            return ["The new file opens without a password; it should be locked."]
+    except pikepdf.PasswordError:
+        pass
+    try:
+        with pikepdf.open(long_path(out_path), password=password or "") as pdf:
+            enc = pdf.encryption
+            if enc.R != 6 or enc.stream_method != pikepdf.models.EncryptionMethod.aesv3:  # AES-256 (R6)
+                return ["The new file isn't locked with AES-256 as it should be."]
+    except pikepdf.PasswordError:
+        return ["The new file doesn't open with the password you chose."]
+    return []
+
+
+def structure_check(out_path: str, plan: dict[str, Any], password: str | None = None) -> list[str]:
+    import pikepdf
+
+    fin = plan.get("finish") or {}
+    problems: list[str] = []
+    if fin.get("encrypted"):
+        problems += _lock_problems(out_path, password)
+        if problems:
+            return problems
+    try:
+        pdf = pikepdf.open(long_path(out_path), password=password or "")
     except pikepdf.PdfError as exc:
         return [f"The new file can't be opened ({str(exc).splitlines()[0][:120]})."]
     with pdf:
@@ -39,6 +64,11 @@ def structure_check(out_path: str, plan: dict[str, Any]) -> list[str]:
         w = count_widgets(pdf)
         if w != plan.get("expected_widgets", 0):
             problems.append(f"The new file has {w} form fields; it should have {plan.get('expected_widgets', 0)}.")
+        scrub_opts = fin.get("scrub")
+        if scrub_opts:
+            from docpack.scrub import leftovers
+
+            problems += leftovers(pdf, **scrub_opts)
     return problems
 
 
@@ -88,12 +118,14 @@ def _diff_outside(a: Any, b: Any, boxes: list[tuple[int, int, int, int]]) -> boo
     return ImageChops.multiply(diff, mask).getbbox() is not None
 
 
-def check_pages(out_path: str, plan: dict[str, Any], sources: dict[str, Any], start: int, end: int) -> list[str]:
+def check_pages(
+    out_path: str, plan: dict[str, Any], sources: dict[str, Any], start: int, end: int, password: str | None = None
+) -> list[str]:
     """Compare output pages [start, end) with their sources."""
     import pypdfium2 as pdfium
 
     problems: list[str] = []
-    out_doc = pdfium.PdfDocument(long_path(out_path))
+    out_doc = pdfium.PdfDocument(long_path(out_path), password=password or None)
     out_doc.init_forms()
     docs: dict[str, Any] = {}
     out_pdf = None
@@ -105,7 +137,7 @@ def check_pages(out_path: str, plan: dict[str, Any], sources: dict[str, Any], st
                 import pikepdf
 
                 if out_pdf is None:
-                    out_pdf = pikepdf.open(long_path(out_path))
+                    out_pdf = pikepdf.open(long_path(out_path), password=password or "")
                 got = embedded_image_digest(out_pdf.pages[k].obj)
                 want = image_ref(src["path"], meta["index"])
                 if got is None or got.kind != want.kind or got.digest != want.digest or got.alpha_digest != want.alpha_digest:

@@ -48,6 +48,9 @@ def _open(path: str, frame: int):
 
 
 def _pixels_digest(im: Any) -> str:
+    # Gray and 1-bit are compared as RGB, so a lossless colour reduction (Phase 2) still matches.
+    if im.mode in ("1", "L"):
+        im = im.convert("RGB")
     h = hashlib.sha256()
     h.update(f"{im.mode}|{im.size[0]}x{im.size[1]}|".encode())
     h.update(im.tobytes())

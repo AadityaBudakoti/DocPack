@@ -26,3 +26,4 @@ def data_dir() -> Path:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "docpack"
     base.mkdir(parents=True, exist_ok=True)
     return base
+MAX_REENCODE_PIXELS = 60_000_000  # Phase 2: images bigger than this are left as they are
