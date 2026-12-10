@@ -236,13 +236,16 @@ class Session:
 
     def unlock(self, sid: str, password: str) -> dict[str, Any]:
         src = self._src(sid)
+        # Only a password needed to *open* the file counts for re-locking; an owner password
+        # that merely allows rearranging pages of a freely-opening file does not.
+        needed_to_open = bool(src.info.get("needs_password")) or src.pw_group is not None
         try:
             info = self.pool.run(inspect.inspect_file, src.path, password)
         except WorkerFailed as exc:
             info = {"error": str(exc)}
         if not info.get("needs_password"):
             src.password = password
-            if password:
+            if password and needed_to_open:
                 src.pw_group = self._pw_groups.setdefault(password, len(self._pw_groups))
         src.info = info
         self.thumbs.drop_source(sid)

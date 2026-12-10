@@ -358,6 +358,15 @@ class SessionPhase2Tests(_Dir):
         plain = s.add([str(corpus.plain(self.dir / "p.pdf", 1, "P"))])["added"][0]
         self.assertIsNone(plain["pw_group"])
 
+    def test_owner_password_is_not_an_open_password(self):
+        """A file that opens freely but needs its owner password to rearrange pages must not
+        pre-tick re-lock: the original never asked anyone for a password."""
+        s = self.session()
+        base = corpus.plain(self.dir / "base_r.pdf", 2, "R")
+        r = corpus.encrypted(self.dir / "r.pdf", base, user="", owner="own", allow_assembly=False)
+        sid = s.add([str(r)])["added"][0]["id"]
+        self.assertIsNone(s.unlock(sid, "own")["pw_group"])
+
     def test_jpeg_only_already_compact(self):
         s = self.session()
         sid = s.add([str(corpus.jpeg_only(self.dir / "j.pdf", self.dir / "j.jpg"))])["added"][0]["id"]
