@@ -218,10 +218,10 @@ def gray_rgb_with_smask(path: Path) -> Path:
 
 
 def jpeg_only(path: Path, tmp_jpeg: Path) -> Path:
-    jpeg(tmp_jpeg, size=(800, 600))
     pdf = pikepdf.new()
-    data = tmp_jpeg.read_bytes()
-    for _ in range(2):
+    for k in range(2):  # two different photos: nothing to dedupe, nothing lossless to gain
+        jpeg(tmp_jpeg, size=(800, 600), color=(200, 60 + 80 * k, 40))
+        data = tmp_jpeg.read_bytes()
         pg = pdf.add_blank_page(page_size=(400, 300))
         x = pdf.make_stream(data, Type=Name.XObject, Subtype=Name.Image, Width=800, Height=600, ColorSpace=Name.DeviceRGB,
                             BitsPerComponent=8)
@@ -279,4 +279,14 @@ def metadata_heavy(path: Path, open_action: str = "js") -> Path:
     pdf.save(path)
     pdf.close()
     tmp.unlink()
+    return path
+
+
+def pdfa(path: Path) -> Path:
+    plain(path, 1, "Archive")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+            meta["pdfaid:part"] = "2"
+            meta["pdfaid:conformance"] = "B"
+        pdf.save(path)
     return path

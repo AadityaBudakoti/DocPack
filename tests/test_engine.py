@@ -218,7 +218,7 @@ class BuildAndCheckTests(TmpCase):
         self.assertEqual(_check(out, plan, sources), [])
         with pikepdf.open(out) as pdf:
             self.assertFalse(pdf.is_encrypted)
-        self.assertTrue(any("not password-protected" in n for n in plan["notes"]))
+        self.assertTrue(any("isn't password-protected" in n for n in plan["notes"]))
 
     def test_images_are_lossless(self) -> None:
         j = corpus.jpeg(self.dir / "p.jpg", orientation=6)
