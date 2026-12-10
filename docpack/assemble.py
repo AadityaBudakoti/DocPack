@@ -277,7 +277,7 @@ def _edit_copy(spec: dict[str, Any], out_path: str) -> BuildResult:
             if removed_marks:
                 notes.append(f"{name}: {removed_marks} bookmark(s) to pages you left out were removed.")
         if pdf.is_encrypted:
-            notes.append(f"{name}: the new file is not password-protected. (Encrypting output comes in a later version.)")
+            notes.append(f"{name}: this copy isn't password-protected. Turn on Lock with password to protect it.")
         widgets = count_widgets(pdf)
         pdf.docinfo["/Producer"] = "DocPack"
         pdf.save(long_path(out_path), encryption=False, object_stream_mode=pikepdf.ObjectStreamMode.generate)
@@ -357,7 +357,7 @@ def _merge(spec: dict[str, Any], out_path: str) -> BuildResult:
             if "page_labels" in flags:
                 notes.append(f"{name}: custom page numbers (like i, ii, iii) were dropped.")
             if pdf.is_encrypted:
-                notes.append(f"{name}: the new file is not password-protected. (Encrypting output comes in a later version.)")
+                notes.append(f"{name}: this copy isn't password-protected. Turn on Lock with password to protect it.")
 
         first_out: dict[str, int] = {}
         placed: dict[tuple[int, int], int] = {}

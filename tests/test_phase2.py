@@ -249,3 +249,151 @@ class FinishTests(_Dir):
         with pikepdf.open(src) as a, pikepdf.open(out) as b:
             self.assertNotEqual(bytes(a.trailer.ID[0]), bytes(b.trailer.ID[0]))
             self.assertNotIn("/Producer", b.docinfo)
+
+
+class SessionPhase2Tests(_Dir):
+    @classmethod
+    def setUpClass(cls) -> None:
+        import os
+        from unittest import mock
+
+        from docpack.workers import WorkerPool
+
+        cls.pool = WorkerPool(2)
+        cls.env = mock.patch.dict(os.environ, {"DOCPACK_DATA_DIR": str(_tmp_root() / "data")})
+        cls.env.start()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.pool.shutdown()
+        cls.env.stop()
+
+    def session(self, pool=None):
+        from docpack.session import Session
+
+        return Session(pool or self.pool)
+
+    def wait(self, s) -> dict:
+        import time
+
+        for _ in range(600):
+            if s.job and s.job.status != "running":
+                return s.job.public()
+            time.sleep(0.05)
+        self.fail("export never finished")
+
+    def all_pages(self, s, sid):
+        return [{"src": sid, "index": i} for i in range(len(s.sources[sid].info["pages"]))]
+
+    def no_temps(self):
+        import os
+
+        self.assertEqual([n for n in os.listdir(self.dir) if n.startswith(".dp-")], [])
+
+    def test_clean_mode_name_and_guards(self):
+        from docpack.session import ExportError
+
+        s = self.session()
+        sid = s.add([str(corpus.gray_rgb_scan(self.dir / "scan.pdf"))])["added"][0]["id"]
+        s.start_export({"mode": "clean", "pages": self.all_pages(s, sid)})
+        job = self.wait(s)
+        self.assertEqual(job["status"], "done", job)
+        r = job["results"][0]
+        self.assertEqual(r["name"], "scan_clean.pdf")
+        self.assertLess(r["bytes"], r["bytes_before"])
+        pages = self.all_pages(s, sid)
+        pages[0]["rotate"] = 90
+        with self.assertRaises(ExportError) as cm:
+            s.start_export({"mode": "clean", "pages": pages})
+        self.assertEqual(str(cm.exception), "Clean up works on one PDF with its pages unchanged. Use Merge to save your changes.")
+        off = {"compress": False, "scrub": {"info": False, "attachments": False, "scripts": False}, "lock": None}
+        with self.assertRaises(ExportError) as cm:
+            s.start_export({"mode": "clean", "pages": self.all_pages(s, sid), "options": off})
+        self.assertEqual(str(cm.exception), "Turn on at least one option to clean up.")
+
+    def _locked(self, name: str, pw: str):
+        base = corpus.plain(self.dir / f"base_{name}", 2, name)
+        return corpus.encrypted(self.dir / name, base, user=pw, owner=pw + "-own")
+
+    def test_relock_same_password(self):
+        s = self.session()
+        sid = s.add([str(self._locked("l.pdf", "Zq9-secret"))])["added"][0]["id"]
+        s.unlock(sid, "Zq9-secret")
+        s.start_export({"mode": "merge", "pages": self.all_pages(s, sid), "options": {"lock": {"same": True}}})
+        job = self.wait(s)
+        self.assertEqual(job["status"], "done", job)
+        self.assertTrue(job["results"][0]["locked"])
+        out = job["results"][0]["path"]
+        with self.assertRaises(pikepdf.PasswordError):
+            pikepdf.open(out)
+        pikepdf.open(out, password="Zq9-secret").close()
+        self.assertFalse(any("isn't password-protected" in n for n in job["results"][0]["notes"]))
+        import json
+
+        self.assertNotIn("Zq9-secret", json.dumps(s.state()))
+        self.assertNotIn("Zq9-secret", json.dumps(job))
+
+    def test_relock_different_passwords_refused(self):
+        from docpack.session import ExportError
+
+        s = self.session()
+        a = s.add([str(self._locked("a.pdf", "one"))])["added"][0]["id"]
+        b = s.add([str(self._locked("b.pdf", "two"))])["added"][0]["id"]
+        s.unlock(a, "one")
+        s.unlock(b, "two")
+        with self.assertRaises(ExportError) as cm:
+            s.start_export({"mode": "merge", "pages": self.all_pages(s, a) + self.all_pages(s, b), "options": {"lock": {"same": True}}})
+        self.assertEqual(str(cm.exception), "The locked files use different passwords. Type the password to use.")
+        self.no_temps()
+
+    def test_pw_group(self):
+        s = self.session()
+        a = s.add([str(self._locked("a.pdf", "same"))])["added"][0]["id"]
+        b = s.add([str(self._locked("b.pdf", "same"))])["added"][0]["id"]
+        c = s.add([str(self._locked("c.pdf", "other"))])["added"][0]["id"]
+        groups = [s.unlock(x, pw)["pw_group"] for x, pw in ((a, "same"), (b, "same"), (c, "other"))]
+        self.assertEqual(groups[0], groups[1])
+        self.assertNotEqual(groups[0], groups[2])
+        self.assertIsNotNone(groups[0])
+        plain = s.add([str(corpus.plain(self.dir / "p.pdf", 1, "P"))])["added"][0]
+        self.assertIsNone(plain["pw_group"])
+
+    def test_jpeg_only_already_compact(self):
+        s = self.session()
+        sid = s.add([str(corpus.jpeg_only(self.dir / "j.pdf", self.dir / "j.jpg"))])["added"][0]["id"]
+        s.start_export({"mode": "clean", "pages": self.all_pages(s, sid)})
+        job = self.wait(s)
+        self.assertEqual(job["status"], "done", job)
+        r = job["results"][0]
+        self.assertLessEqual(r["bytes"], r["bytes_before"])
+        self.assertTrue(any("Already compact" in n for n in r["notes"]), r["notes"])
+
+    def test_reencode_fallback(self):
+        from unittest import mock
+
+        from docpack import guard
+        from tests.test_engine import _InlinePool
+
+        real = guard.check_pages
+        calls = {"n": 0}
+
+        def flaky(*a, **k):
+            calls["n"] += 1
+            return ["Page 1 doesn't match."] if calls["n"] == 1 else real(*a, **k)
+
+        s = self.session(_InlinePool())
+        sid = s.add([str(corpus.gray_rgb_scan(self.dir / "scan.pdf", pages=1))])["added"][0]["id"]
+        with mock.patch.object(guard, "check_pages", flaky):
+            s.start_export({"mode": "clean", "pages": self.all_pages(s, sid)})
+            job = self.wait(s)
+        self.assertEqual(job["status"], "done", job)
+        self.assertTrue(any("re-packed safely" in n for n in job["results"][0]["notes"]))
+        self.no_temps()
+
+    def test_pdfa_note(self):
+        s = self.session()
+        sid = s.add([str(corpus.pdfa(self.dir / "arch.pdf"))])["added"][0]["id"]
+        s.start_export({"mode": "clean", "pages": self.all_pages(s, sid)})
+        job = self.wait(s)
+        self.assertEqual(job["status"], "done", job)
+        self.assertIn("arch.pdf was PDF/A; removing hidden info means the copy is no longer PDF/A.", job["results"][0]["notes"])
