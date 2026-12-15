@@ -424,9 +424,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
   const markedSource = pages[0]?.src;
   useEffect(() => { setMarks({}); }, [markedSource]);
   const setMode = useCallback((m: Mode) => setModeRaw(m), []);
-  useEffect(() => {
-    if (mode === "clean" && !cleanable) setModeRaw("merge");
-  }, [mode, cleanable]);
+
 
   // ---- export -------------------------------------------------------------------------------
   const buildSpec = useCallback(
@@ -437,10 +435,10 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
           ? { same: true }
           : { password: lockPw };
       const spec: ExportSpec = {
-        mode,
+        mode: mode === "clean" && !cleanable ? "merge" : mode,
         pages: pages.map((p) => ({ src: p.src, index: p.index, rotate: p.rotate })),
         include_signed: [...includeSigned],
-        output: { dir: outDir, name: mode === "merge" && outName.trim() ? outName.trim() : null },
+        output: { dir: outDir, name: mode === "clean" && !cleanable ? "Cleaned.pdf" : mode === "merge" && outName.trim() ? outName.trim() : null },
         options: {
           image_page: imagePage,
           bookmarks,
@@ -454,7 +452,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
       if (mode === "split") spec.split = { by: splitBy, ranges, per_range: perRange, every, front_matter: true };
       return spec;
     },
-    [bookmarks, target, marks, ocr, compress, every, imagePage, includeSigned, lockOn, lockPw, lockSame, mode, outDir, outName, pages, perRange, ranges, scrubAttachments, scrubInfo, scrubScripts, sharedLockSource, splitBy],
+    [cleanable, bookmarks, target, marks, ocr, compress, every, imagePage, includeSigned, lockOn, lockPw, lockSame, mode, outDir, outName, pages, perRange, ranges, scrubAttachments, scrubInfo, scrubScripts, sharedLockSource, splitBy],
   );
 
   const poll = useRef<number | null>(null);

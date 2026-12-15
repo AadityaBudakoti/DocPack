@@ -122,20 +122,20 @@ export function ExportPanel() {
         value={s.mode}
         onValueChange={s.setMode}
         options={[
-          { value: "merge", label: "One PDF", icon: <IconMerge size={16} /> },
-          { value: "split", label: "Several PDFs", icon: <IconSplit size={16} /> },
-          { value: "clean", label: "Clean up", icon: <IconBroom size={16} />, disabled: !s.cleanable },
+          { value: "merge", label: "Merge", icon: <IconMerge size={16} /> },
+          { value: "split", label: "Split", icon: <IconSplit size={16} /> },
+          { value: "clean", label: "Clean up", icon: <IconBroom size={16} /> },
         ]}
       />
-      {!s.cleanable && s.pages.length > 0 && (
-        <p className="dp-muted dp-small dp-export__modehint">Clean up works on one PDF with its pages unchanged.</p>
+      {s.mode === "clean" && !s.cleanable && (
+        <p className="dp-muted dp-small dp-export__modehint">The cleaned copy will use the current page order and rotations. Redaction requires a single unedited PDF.</p>
       )}
 
       <AnimatePresence mode="wait" initial={false}>
         {s.mode === "clean" ? (
           <motion.div key="clean" className="dp-export__body" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
             <p className="dp-small">
-              Makes a copy with the same pages, in the same order — just smaller, without hidden info, and locked if you choose. Forms, links and bookmarks keep working.
+              Choose what to remove below, then select Save cleaned copy. Your original files stay unchanged.
             </p>
           </motion.div>
         ) : s.mode === "merge" ? (
@@ -230,7 +230,7 @@ export function ExportPanel() {
       </div>
 
       <Button variant="filled" size="lg" className="dp-export__go" disabled={!!previewErr || !outputs.length || running || !!s.lockProblem} onClick={() => void s.startExport()}>
-        {outputs.length > 1 ? `Make ${formatCount(outputs.length)} PDFs` : "Make PDF"}
+        {s.mode === "clean" ? "Save cleaned copy" : outputs.length > 1 ? `Make ${formatCount(outputs.length)} PDFs` : "Make PDF"}
       </Button>
       {s.lockProblem && outputs.length > 0 && (
         <p className="dp-field__msg dp-small" data-tone="orange">

@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { Button, Tooltip } from "@lib/react";
+import { Button, Dialog, Tooltip } from "@lib/react";
 import { AnimatePresence, motion } from "motion/react";
 import { BLANK_THRESHOLD, useStore, type WorkPage } from "../store";
 import type { Source } from "../types";
@@ -91,6 +91,7 @@ interface CardProps {
   dropSide: "before" | "after" | null;
   dragging: boolean;
   animate: boolean;
+  onView: (index: number) => void;
   onPointerSelect: (key: string, how: "only" | "toggle" | "range") => void;
   onDragStart: (e: DragEvent, key: string) => void;
   onDragOver: (e: DragEvent, pos: number) => void;
@@ -121,6 +122,7 @@ const PageCard = memo(function PageCard(p: CardProps) {
       onDragStart={(e) => p.onDragStart(e as unknown as DragEvent, page.key)}
       onDragOver={(e) => p.onDragOver(e as unknown as DragEvent, p.pos)}
       onFocus={() => p.onFocus(p.pos)}
+      onDoubleClick={(e) => { if (!(e.target as Element).closest("button")) p.onView(p.pos); }}
       onClick={(e) => p.onPointerSelect(page.key, e.shiftKey ? "range" : e.ctrlKey || e.metaKey ? "toggle" : "only")}
     >
       <span className="dp-page__num dp-num" aria-hidden="true">
@@ -158,6 +160,35 @@ const PageCard = memo(function PageCard(p: CardProps) {
 export function PageGrid() {
   const s = useStore();
   const { pages, selection } = s;
+  const [view, setView] = useState<number | null>(null);
+  const [preview, setPreview] = useState("");
+  const [failed, setFailed] = useState(false);
+  const current = view === null ? undefined : pages[view];
+  useEffect(() => {
+    if (!current) return;
+    let alive = true;
+    let url = "";
+    setFailed(false);
+    setPreview("");
+    s.api.thumb(current.src, current.index, 1600).then(t => {
+      if (!alive) URL.revokeObjectURL(t.url);
+      else { url = t.url; setPreview(url); }
+    }, () => { if (alive) setFailed(true); });
+    return () => { alive = false; if (url) URL.revokeObjectURL(url); };
+  }, [current, s.api]);
+  useEffect(() => {
+    if (view === null) return;
+    function navigate(e: globalThis.KeyboardEvent) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const delta = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setView(i => Math.max(0, Math.min(pages.length-1, (i ?? 0)+delta)));
+    }
+    window.addEventListener("keydown", navigate, true);
+    return () => window.removeEventListener("keydown", navigate, true);
+  }, [view, pages.length]);
   const [focus, setFocus] = useState(0);
   const [drop, setDrop] = useState<{ pos: number; side: "before" | "after" } | null>(null);
   const [dragKeys, setDragKeys] = useState<string[] | null>(null);
@@ -188,7 +219,12 @@ export function PageGrid() {
 
   const onKey = (e: KeyboardEvent) => {
     const cur = pages[focus];
-    if (!cur) return;
+    if (!cur || view !== null) return;
+    if (e.key === "Enter" && !(e.target as Element).closest("button")) {
+      e.preventDefault();
+      setView(focus);
+      return;
+    }
     const mod = e.ctrlKey || e.metaKey;
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols(), ArrowDown: cols() }[e.key];
     if (step !== undefined) {
@@ -265,6 +301,20 @@ export function PageGrid() {
 
   return (
     <section className="dp-card lk-glass dp-pages" aria-labelledby="dp-pages-h">
+      <Dialog open={!!current} onOpenChange={open => {if (!open) setView(null);}}
+        title={current ? "Page " + ((view ?? 0)+1) + " of " + pages.length : "Page preview"}
+        description={current ? s.sources[current.src]?.name : undefined} width={1060}
+        footer={<>
+          <Button disabled={!view} onClick={() => setView(i => Math.max(0,(i ?? 0)-1))}>Previous</Button>
+          <Button disabled={view === null || view >= pages.length-1} onClick={() => setView(i => Math.min(pages.length-1,(i ?? 0)+1))}>Next</Button>
+          <Button variant="filled" onClick={() => setView(null)}>Close</Button>
+        </>}>
+        <div style={{height:"65vh",display:"grid",placeItems:"center",background:"rgba(120,120,120,.1)"}}>
+          {current && preview ? <img alt={"Page " + ((view ?? 0)+1)} src={preview}
+            style={{objectFit:"contain",width:current.rotate%180?"min(65vh,75vw)":"100%",height:current.rotate%180?"min(65vh,75vw)":"65vh",transform:"rotate("+current.rotate+"deg)"}}/>
+            : failed ? "Couldn't load this page." : "Loading page…"}
+        </div>
+      </Dialog>
       <div className="dp-pages__bar">
         <h2 id="dp-pages-h" className="dp-card__title">
           {plural(pages.length, "page")} <span className="dp-muted">· drag to reorder</span>
@@ -364,6 +414,7 @@ export function PageGrid() {
                 dropSide={drop && drop.pos === pos ? drop.side : null}
                 dragging={!!dragKeys?.includes(p.key)}
                 animate={animate}
+                onView={setView}
                 onPointerSelect={s.select}
                 onDragStart={onDragStart}
                 onDragOver={onDragOver}
@@ -374,7 +425,7 @@ export function PageGrid() {
         </AnimatePresence>
       </div>
       <p className="dp-hint">
-        <kbd>R</kbd> turn · <kbd>Del</kbd> remove · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> move · <kbd>Shift</kbd>/<kbd>Ctrl</kbd>+click to select several · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo
+        Double-click or press Enter to view · <kbd>R</kbd> turn · <kbd>Del</kbd> remove · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> move · <kbd>Shift</kbd>/<kbd>Ctrl</kbd>+click to select several · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo
       </p>
     </section>
   );

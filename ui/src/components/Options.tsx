@@ -89,7 +89,7 @@ export function OptionsPanel() {
     <fieldset className="dp-options">
       <legend className="dp-field__label">Before saving</legend>
 
-      {(s.mode === "clean" || Object.keys(s.marks).length > 0) && <Redact />}
+      {((s.mode === "clean" && s.cleanable) || Object.keys(s.marks).length > 0) && <Redact />}
       <Row hint="Recognize English and Hindi on scanned pages. Pages with selectable text are skipped.">
         <Switch checked={s.ocr} onCheckedChange={s.setOcr}>Make scans searchable</Switch>
       </Row>
