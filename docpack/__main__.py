@@ -109,6 +109,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="docpack", description="Offline PDF workbench. Every page verified, originals never touched.")
     ap.add_argument("--version", action="version", version=f"DocPack {__version__}")
     sub = ap.add_subparsers(dest="cmd")
+    conv = sub.add_parser("convert", help="Convert one file locally.")
+    conv.add_argument("file")
+    conv.add_argument("--to", required=True)
+    conv.add_argument("-o", "--output")
     ui = sub.add_parser("ui", help="Open the workbench in your browser (default).")
     ui.add_argument("--no-browser", action="store_true")
     ui.add_argument("--port", type=int, default=0)
@@ -154,6 +158,33 @@ def main(argv: list[str] | None = None) -> int:
                 ap.error("Supply at least one redaction.")
         except (OSError, ValueError) as exc:
             ap.error(str(exc))
+    if ns.cmd == "convert":
+        from pathlib import Path
+        from docpack.convert import MAX_INPUT, ROUTES, convert
+        from docpack.workers import WorkerPool
+        src = Path(ns.file)
+        ext = src.suffix.lower()[1:]
+        ext = "jpg" if ext == "jpeg" else ext
+        target = ns.to.lower()
+        if target not in ROUTES.get(ext, ()):
+            ap.error("Unsupported conversion.")
+        output = Path(ns.output) if ns.output else src.with_suffix("." + target)
+        if output.suffix.lower() != "." + target:
+            ap.error("Output extension must match --to.")
+        pool = WorkerPool()
+        try:
+            if src.stat().st_size > MAX_INPUT:
+                raise ValueError("Choose a file up to 64 MB.")
+            result = pool.run(convert, src.read_bytes(), ext, target)
+            with output.open("xb") as stream:
+                stream.write(result)
+            print(output)
+            return 0
+        except Exception as exc:
+            print(f"Conversion failed: {exc}")
+            return 1
+        finally:
+            pool.shutdown()
     if ns.cmd in (None, "ui"):
         from docpack.server import serve
 

@@ -25,7 +25,7 @@ export interface Api {
   shutdown(): Promise<void>;
 }
 
-const token = () => document.querySelector<HTMLMetaElement>('meta[name="docpack-token"]')?.content ?? "";
+export const token = () => document.querySelector<HTMLMetaElement>('meta[name="docpack-token"]')?.content ?? "";
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(path, { ...init, headers: { "X-DocPack-Token": token(), ...(init.headers ?? {}) } });

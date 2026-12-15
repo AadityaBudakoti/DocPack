@@ -8,6 +8,19 @@
 
 DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github.com/AadityaBudakoti/CacheFlow) (disk cleanup plus Tidy). It runs on Windows first, and Linux and macOS work from the command line. It is open source.
 
+## Viewing and converting files
+
+Double-click a thumbnail or focus it and press Enter. Left and Up show the previous page. Right and Down show the next. Press Escape to return to the grid.
+
+Select **Clean up** and then **Save cleaned copy** to apply the selected options. The current page order and rotations are kept.
+
+Open **Convert** in the header and choose a file up to 64 MB. The browser downloads the result. On the command line, run `python -m docpack convert notes.md --to pptx`.
+
+- PDF to Markdown or text extracts selectable text. PDF to PowerPoint creates one slide image per page.
+- PowerPoint to PDF, Markdown or text extracts slide text in order. Images and slide layouts are omitted.
+- Markdown and plain text can become PDFs or PowerPoint files. Use a line containing `---` between slides. PDF rendering supports basic headings and paragraphs with a limited font character set.
+- PNG, JPEG, WebP and BMP images can be converted to PNG, JPEG, WebP or PDF.
+
 ## What it does
 
 - **Make scans searchable.** Select “Make scans searchable” or add `--ocr` to clean, merge or split. English and Hindi recognition runs locally using Tesseract and the bundled [language data](https://github.com/tesseract-ocr/tessdata_fast). Pages with selectable text are skipped. Check names and numbers against the scan before relying on copied text.

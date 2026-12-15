@@ -59,6 +59,22 @@ class ServerTests(unittest.TestCase):
         code, body, _ = self.call(*a, **k)
         return code, json.loads(body)
 
+    def test_conversions(self):
+        path = "/api/convert?from=md&to=pptx"
+        content = b"# First\nText\n---\n# Second"
+        self.assertEqual(self.call(path, raw=content, token=False)[0], 403)
+        code, deck, _ = self.call(path, raw=content)
+        self.assertEqual(code, 200)
+        for target in ("md", "pdf"):
+            code, result, _ = self.call("/api/convert?from=pptx&to=" + target, raw=deck)
+            self.assertEqual(code, 200)
+            if target == "pdf":
+                code, result, _ = self.call("/api/convert?from=pdf&to=md", raw=result)
+                self.assertEqual(code, 200)
+            self.assertIn(b"First", result)
+            self.assertIn(b"Second", result)
+        self.assertEqual(self.call(path, raw=b"")[0], 400)
+
     def test_security(self) -> None:
         self.assertEqual(self.call("/api/state", token=False)[0], 403)
         self.assertEqual(self.call("/api/state", headers={"X-DocPack-Token": "wrong"})[0], 403)

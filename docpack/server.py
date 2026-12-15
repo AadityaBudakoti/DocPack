@@ -156,6 +156,21 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
             url = urllib.parse.urlparse(self.path)
             path, qs = url.path, urllib.parse.parse_qs(url.query)
             s = ctx.session
+            if path == "/api/convert":
+                from docpack.convert import convert, MAX_INPUT
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if not 0 < length <= MAX_INPUT:
+                        raise ValueError("Choose a file up to 64 MB.")
+                    result = s.pool.run(convert, self.rfile.read(length),
+                                        qs.get("from", [""])[0], qs.get("to", [""])[0])
+                except (ValueError, WorkerFailed) as exc:
+                    self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                except Exception:
+                    self._json(HTTPStatus.BAD_REQUEST, {"error": "Could not read this file. Check its format and password protection."})
+                else:
+                    self._send(HTTPStatus.OK, result, "application/octet-stream")
+                return
             if path == "/api/upload":
                 try:
                     n = int(self.headers.get("Content-Length") or "0")
