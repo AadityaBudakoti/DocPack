@@ -1,6 +1,6 @@
 import { forwardRef, useId, useRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { springs, type Tone } from "@lib/core";
+import { springs, type Tone } from "@aadi-ui/core";
 import { useReducedMotion } from "../provider";
 import { useControllableState, useFormReset } from "../hooks";
 import { cx } from "../utils";
@@ -8,14 +8,19 @@ import "./switch.css";
 
 export interface SwitchProps
   extends Omit<ComponentPropsWithoutRef<"button">, "value" | "defaultValue" | "onChange" | "children"> {
+  /** Whether it is on (controlled). */
   checked?: boolean;
+  /** Initial checked state when uncontrolled. */
   defaultChecked?: boolean;
+  /** Called with the new checked state. */
   onCheckedChange?: (checked: boolean) => void;
   /** Visible label. If omitted, pass aria-label. */
   children?: ReactNode;
   /** Submitted with the form when on (like a checkbox). */
   name?: string;
+  /** Value submitted with a form while on. */
   value?: string;
+  /** Colour of the track when on. Default "green". */
   tone?: Tone;
 }
 

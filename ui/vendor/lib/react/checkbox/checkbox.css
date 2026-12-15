@@ -29,7 +29,7 @@
   width: 22px;
   height: 22px;
   margin-top: -1px;
-  border-radius: 7px;
+  border-radius: var(--lk-radius-xs);
   /* 3:1 border against the page: the unchecked box must be findable. */
   box-shadow: inset 0 0 0 1.5px var(--lk-check-border);
   background: var(--lk-surface);
@@ -44,8 +44,8 @@
   box-shadow: none;
 }
 .lk-check__input:focus-visible + .lk-check__box {
-  outline: 3px solid var(--lk-focus);
-  outline-offset: 2px;
+  outline: var(--lk-focus-width) solid var(--lk-focus);
+  outline-offset: var(--lk-focus-offset);
 }
 @media (hover: hover) {
   .lk-check:not([data-disabled]):hover .lk-check__box[data-state="off"] { --lk-check-border: var(--lk-tone); }
@@ -54,7 +54,7 @@
 .lk-check__box { transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease; }
 .lk-check__text { display: grid; gap: 2px; }
 .lk-check__desc { font-size: 13px; color: var(--lk-text-secondary); }
-.lk-check[data-disabled] { opacity: 0.4; cursor: default; }
+.lk-check[data-disabled] { opacity: var(--lk-disabled-opacity); cursor: default; }
 
 @media (forced-colors: active) {
   .lk-check__box { border: 1.5px solid ButtonText; box-shadow: none; }

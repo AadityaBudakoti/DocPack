@@ -1,0 +1,86 @@
+@layer lk {
+.lk-pag { --_h: 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; min-width: 0; font-family: var(--lk-font); font-size: 14px; color: var(--lk-text); }
+.lk-pag[data-size="sm"] { --_h: 28px; font-size: 13px; }
+.lk-pag[data-size="lg"] { --_h: 40px; font-size: 15px; }
+.lk-pag__summary { margin: 0; color: var(--lk-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lk-pag__controls { display: flex; align-items: center; gap: 2px; }
+.lk-pag__pages { display: flex; align-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.lk-pag__btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--_h);
+  height: var(--_h);
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--lk-text);
+  font: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.lk-pag__btn svg { width: 16px; height: 16px; }
+[dir="rtl"] .lk-pag__btn[data-dir-icon] svg { transform: scaleX(-1); }
+@media (hover: hover) { .lk-pag__btn:not([aria-disabled]):not([aria-current]):hover { background: var(--lk-fill); } }
+.lk-pag__btn:active:not([aria-disabled]) { background: var(--lk-fill-hover); }
+.lk-pag__btn[aria-current="page"] { background: var(--lk-blue-fill); color: var(--lk-blue-on-fill); font-weight: 600; }
+.lk-pag__btn[aria-disabled] { color: var(--lk-text-tertiary); cursor: default; }
+.lk-pag__btn[aria-current="page"][aria-disabled] { color: var(--lk-blue-on-fill); }
+.lk-pag__btn:focus-visible { outline: 3px solid var(--lk-focus); outline-offset: 1px; }
+.lk-pag__gap { min-width: 20px; text-align: center; color: var(--lk-text-secondary); }
+.lk-pag__compact { padding: 0 10px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lk-pag__size { display: inline-flex; align-items: center; gap: 8px; color: var(--lk-text-secondary); white-space: nowrap; }
+.lk-pag__size select {
+  height: var(--_h);
+  padding: 0 28px 0 10px;
+  padding-inline: 10px 28px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--lk-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 8 3.5-3.5L13.5 8M6.5 12l3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 6px center / 14px;
+  color: var(--lk-text);
+  font: inherit;
+  font-weight: 500;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+[dir="rtl"] .lk-pag__size select { background-position: left 6px center; }
+.lk-pag__size select:focus-visible { outline: 3px solid var(--lk-focus); outline-offset: 1px; }
+.lk-pag[data-disabled] .lk-pag__btn:not([aria-current]) { color: var(--lk-text-tertiary); }
+.lk-pag[data-compact] { justify-content: space-between; }
+.lk-pag[data-compact] .lk-pag__summary { flex-basis: 100%; text-align: center; order: 2; font-size: 13px; }
+@media (pointer: coarse) {
+  .lk-pag { --_h: 44px; }
+  .lk-pag__pages .lk-pag__btn { min-width: 40px; }
+}
+@media (forced-colors: active) { .lk-pag__btn[aria-current="page"] { background: Highlight; color: HighlightText; } }
+
+.lk-loadmore { display: grid; justify-items: center; gap: 8px; padding: 12px 0; font-family: var(--lk-font); }
+.lk-loadmore__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  min-width: 180px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--lk-radius-pill);
+  background: var(--lk-blue-tint);
+  color: var(--lk-blue-on-tint);
+  font: 600 15px/1 var(--lk-font);
+  cursor: pointer;
+}
+.lk-loadmore[data-size="sm"] .lk-loadmore__btn { min-height: 32px; font-size: 13px; min-width: 140px; }
+.lk-loadmore[data-size="lg"] .lk-loadmore__btn { min-height: 48px; font-size: 17px; }
+@media (pointer: coarse) { .lk-loadmore__btn { min-height: 44px; } }
+@media (hover: hover) { .lk-loadmore__btn:not(:disabled):hover { background: color-mix(in srgb, var(--lk-blue-tint) 90%, var(--lk-blue-fill)); color: color-mix(in srgb, var(--lk-blue-on-tint) 80%, var(--lk-text)); } }
+.lk-loadmore__btn:focus-visible { outline: 3px solid var(--lk-focus); outline-offset: 2px; }
+.lk-loadmore__btn[aria-busy] { color: var(--lk-text-secondary); cursor: progress; }
+.lk-loadmore__btn:disabled { color: var(--lk-text-tertiary); cursor: default; }
+.lk-loadmore__count, .lk-loadmore__done { font-size: 13px; color: var(--lk-text-secondary); font-variant-numeric: tabular-nums; text-align: center; }
+}

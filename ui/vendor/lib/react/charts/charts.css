@@ -28,6 +28,8 @@
 }
 .lk-chart__axis[data-selected] { fill: var(--lk-text); font-weight: 600; }
 .lk-chart__bar { fill: var(--lk-tone-fill); }
+/* Lit column behind the active group in grouped charts. */
+.lk-chart__band { fill: color-mix(in srgb, var(--lk-text) 7%, transparent); }
 
 /* Callout pinned to the top of the plot, centred over the selected bar. */
 .lk-chart__callout {
@@ -38,7 +40,7 @@
   justify-items: center;
   gap: 1px;
   padding: 5px 10px 6px;
-  border-radius: 10px;
+  border-radius: var(--lk-radius-sm);
   background: var(--lk-surface);
   box-shadow: 0 0 0 0.5px var(--lk-glass-stroke-outer), 0 4px 14px rgba(0, 0, 0, 0.1);
   white-space: nowrap;
@@ -48,6 +50,134 @@
 .lk-chart__callout-label { font-size: 11px; font-weight: 600; color: var(--lk-text-secondary); text-transform: uppercase; letter-spacing: 0.02em; }
 .lk-chart__callout-value { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .lk-chart__callout-value small { font-size: 12px; font-weight: 500; color: var(--lk-text-secondary); }
+
+/* Grouped callout: header + one row per series, placed beside the column. */
+.lk-chart__callout--list {
+  justify-items: stretch;
+  gap: 4px;
+  padding: 8px 10px 9px;
+  border-radius: 12px;
+}
+.lk-chart__callout--list .lk-chart__callout-label { justify-self: start; }
+.lk-chart__callout-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+}
+.lk-chart__callout-name { color: var(--lk-text-secondary); overflow: hidden; text-overflow: ellipsis; }
+.lk-chart__callout-row b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.lk-chart__swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lk-tone-fill);
+  flex: none;
+}
+.lk-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--lk-text-secondary);
+}
+.lk-chart__legend li { display: inline-flex; align-items: center; gap: 6px; }
+
+/* DonutChart */
+.lk-donut {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px 24px;
+  min-width: 0;
+  font-family: var(--lk-font);
+  color: var(--lk-text);
+}
+.lk-donut--legend-bottom { flex-direction: column; align-items: center; }
+.lk-donut--legend-right { flex-wrap: wrap; }
+.lk-donut__ring {
+  position: relative;
+  flex: none;
+  max-width: 100%;
+  border-radius: 50%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lk-donut__ring.lk-focusable:focus-visible { outline-offset: 4px; }
+.lk-donut__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.lk-donut__track { fill: none; stroke: color-mix(in srgb, var(--lk-text) 6%, transparent); }
+.lk-donut__seg { stroke: var(--lk-tone-fill); cursor: pointer; }
+.lk-donut__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.lk-donut__center-inner {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  max-width: var(--lk-donut-hole);
+  text-align: center;
+}
+.lk-donut__label {
+  max-width: 100%;
+  font-size: clamp(11px, calc(var(--lk-donut-size) * 0.06), 14px);
+  font-weight: 500;
+  color: var(--lk-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lk-donut__value {
+  max-width: 100%;
+  font-size: clamp(16px, calc(var(--lk-donut-size) * 0.13), 32px);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.lk-donut__pct {
+  font-size: clamp(11px, calc(var(--lk-donut-size) * 0.058), 14px);
+  font-weight: 600;
+  color: var(--lk-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.lk-donut__legend {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  min-width: 0;
+}
+.lk-donut--legend-bottom .lk-donut__legend { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); width: 100%; }
+.lk-donut__legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  cursor: default;
+}
+.lk-donut__legend .lk-chart__swatch { width: 10px; height: 10px; border-radius: 3px; grid-row: span 2; align-self: start; margin-top: 4px; }
+.lk-donut__legend-label { color: var(--lk-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-donut__legend b { grid-column: 2; font-weight: 650; font-variant-numeric: tabular-nums; }
+/* Dim the swatch, not the text: dimmed text would fail 4.5:1 contrast. */
+.lk-donut__legend .lk-chart__swatch { transition: opacity 0.18s; }
+.lk-donut__legend [data-dim] .lk-chart__swatch,
+.lk-donut__legend [data-zero] .lk-chart__swatch { opacity: 0.3; }
+.lk-donut__legend [data-dim] b,
+.lk-donut__legend [data-zero] b { color: var(--lk-text-secondary); font-weight: 500; }
+.lk-donut__legend [data-active] .lk-donut__legend-label { color: var(--lk-text); }
 
 /* Sparkline */
 .lk-spark { position: relative; display: block; width: 100%; min-width: 0; color: var(--lk-tone); }
@@ -65,7 +195,7 @@
   display: grid;
   justify-items: center;
   padding: 3px 8px;
-  border-radius: 8px;
+  border-radius: var(--lk-radius-xs);
   background: var(--lk-surface);
   box-shadow: 0 0 0 0.5px var(--lk-glass-stroke-outer), 0 3px 10px rgba(0, 0, 0, 0.1);
   white-space: nowrap;
@@ -82,6 +212,120 @@
 }
 @media (forced-colors: active) {
   .lk-chart__bar { fill: Highlight; }
+  .lk-chart__band { fill: none; stroke: CanvasText; }
+  .lk-chart__swatch { background: Highlight; forced-color-adjust: none; }
+  .lk-donut__seg { stroke: Highlight; }
+  .lk-donut__track { stroke: GrayText; }
   .lk-spark { color: CanvasText; }
+}
+
+/* ---- Treemap ---- */
+.lk-treemap { margin: 0; display: grid; gap: 10px; min-width: 0; }
+.lk-treemap__bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lk-treemap__up {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px;
+  border: 0; border-radius: var(--lk-radius-pill); background: var(--lk-fill); color: var(--lk-text); cursor: pointer;
+}
+.lk-treemap__up:disabled { opacity: var(--lk-disabled-opacity); cursor: default; }
+.lk-treemap__crumbs { flex: 1; min-width: 0; overflow: hidden; }
+.lk-treemap__crumbs ol { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; min-width: 0; font-size: 13.5px; }
+.lk-treemap__crumbs li { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
+.lk-treemap__crumbs li + li::before { content: "›"; padding-inline: 6px; color: var(--lk-text-secondary); flex: none; }
+.lk-treemap__crumbs button, .lk-treemap__crumbs span[aria-current] {
+  max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lk-treemap__crumbs button {
+  border: 0; background: none; padding: 2px 4px; margin: -2px -4px; border-radius: var(--lk-radius-2xs);
+  font: inherit; color: var(--lk-blue-on-tint); cursor: pointer;
+}
+.lk-treemap__crumbs button:hover { text-decoration: underline; }
+.lk-treemap__crumbs span[aria-current] { font-weight: 650; color: var(--lk-text); }
+.lk-treemap__crumb-more { color: var(--lk-text-secondary); }
+.lk-treemap__total { flex: none; font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--lk-text-secondary); }
+
+.lk-treemap__stage {
+  position: relative; overflow: hidden; border-radius: var(--lk-radius-md);
+  background: var(--lk-fill); contain: layout paint; touch-action: manipulation;
+}
+.lk-treemap__layer { position: absolute; inset: 0; }
+.lk-treemap__empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--lk-text-secondary); font-size: 14px; }
+.lk-treemap__tile {
+  position: absolute; left: 0; top: 0; box-sizing: border-box;
+  border: 1px solid var(--lk-bg); border-radius: var(--lk-radius-xs);
+  background: var(--lk-tone-fill); color: var(--lk-tone-on-fill);
+  overflow: hidden; cursor: pointer; outline: none;
+  transition: filter 0.15s, opacity 0.18s;
+}
+.lk-treemap__tile--frame { background: var(--lk-tone-tint); color: var(--lk-tone-on-tint); }
+.lk-treemap__tile:hover:not(.lk-treemap__tile--frame), .lk-treemap__sub:hover { filter: brightness(1.1) saturate(1.05); }
+.lk-treemap__tile[data-selected], .lk-treemap__sub[data-selected] {
+  z-index: 1; box-shadow: inset 0 0 0 2px var(--lk-bg), inset 0 0 0 4px var(--lk-text);
+}
+.lk-treemap__hit { position: absolute; inset: 0; outline: none; border-radius: inherit; }
+.lk-treemap__tile:has(.lk-treemap__hit:focus-visible) { z-index: 2; }
+.lk-treemap__hit:focus-visible { outline: var(--lk-focus-width) solid var(--lk-focus); outline-offset: calc(-1 * var(--lk-focus-width)); }
+/* Dimmed by the legend: the colour fades toward the page, the text stays readable. */
+.lk-treemap__tile[data-dim]:not(.lk-treemap__tile--frame), .lk-treemap__sub[data-dim] {
+  background-color: color-mix(in srgb, var(--lk-tone-fill) 18%, var(--lk-bg)); color: var(--lk-text);
+}
+.lk-treemap__tile--frame[data-dim] { background-color: color-mix(in srgb, var(--lk-tone-tint) 30%, var(--lk-bg)); color: var(--lk-text); }
+.lk-treemap__tile--rest, .lk-treemap__sub.lk-treemap__tile--rest {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--lk-tone-on-fill) 14%, transparent) 5px 6px);
+}
+.lk-treemap__head {
+  display: flex; align-items: baseline; gap: 6px; height: 20px; padding: 3px 7px 0; box-sizing: border-box;
+  font-size: 12px; font-weight: 650; line-height: 1.2; white-space: nowrap; overflow: hidden;
+}
+.lk-treemap__head .lk-treemap__name { flex: 1; min-width: 0; }
+.lk-treemap__head .lk-treemap__size { font-weight: 550; }
+.lk-treemap__sub {
+  position: absolute; box-sizing: border-box; border-radius: var(--lk-radius-2xs);
+  background: var(--lk-tone-fill); color: var(--lk-tone-on-fill); overflow: hidden; cursor: pointer;
+  transition: filter 0.15s, opacity 0.18s;
+}
+.lk-treemap__text {
+  display: grid; gap: 1px; padding: 5px 7px; min-width: 0; line-height: 1.2;
+  pointer-events: none;
+}
+.lk-treemap__text--sub { padding: 3px 5px; }
+.lk-treemap__name {
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12.5px; font-weight: 600;
+}
+.lk-treemap__text--sub .lk-treemap__name { font-size: 11.5px; }
+.lk-treemap__size { font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lk-treemap__glyph { vertical-align: -1px; margin-inline-end: 4px; }
+
+.lk-treemap__detail {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px;
+  border-radius: var(--lk-radius-sm); background: var(--lk-fill); min-width: 0;
+}
+.lk-treemap__detail .lk-chart__swatch { width: 10px; height: 10px; border-radius: 3px; }
+.lk-treemap__detail-text { display: grid; flex: 1; min-width: 0; }
+.lk-treemap__detail-text b { font-size: 14px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-treemap__detail-text span { font-size: 12.5px; color: var(--lk-text-secondary); font-variant-numeric: tabular-nums; }
+.lk-treemap__actions { display: flex; gap: 8px; flex: none; align-items: center; }
+.lk-treemap__open {
+  border: 0; border-radius: var(--lk-radius-pill); padding: 5px 14px; min-height: 30px;
+  background: var(--lk-blue-tint); color: var(--lk-blue-on-tint); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.lk-treemap__legend { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; list-style: none; }
+.lk-treemap__legend button {
+  display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; cursor: pointer;
+  padding: 4px 9px; border-radius: var(--lk-radius-pill); font: inherit; font-size: 12.5px; color: var(--lk-text);
+}
+.lk-treemap__legend button:hover, .lk-treemap__legend button[aria-pressed="true"] { background: var(--lk-fill); }
+.lk-treemap__legend b { font-weight: 600; color: var(--lk-text-secondary); font-variant-numeric: tabular-nums; }
+.lk-treemap__legend .lk-chart__swatch { width: 10px; height: 10px; border-radius: 3px; }
+@media (pointer: coarse) {
+  .lk-treemap__up { width: var(--lk-touch-target); height: var(--lk-touch-target); }
+  .lk-treemap__legend button, .lk-treemap__open { min-height: var(--lk-touch-target); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk-treemap__tile, .lk-treemap__sub { transition: none; }
+}
+@media (forced-colors: active) {
+  .lk-treemap__tile, .lk-treemap__sub { border: 1px solid CanvasText; background: Canvas; color: CanvasText; forced-color-adjust: none; }
+  .lk-treemap__tile[data-selected], .lk-treemap__sub[data-selected] { background: Highlight; color: HighlightText; }
 }
 }

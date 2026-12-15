@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion, useAnimationControls } from "motion/react";
-import { springs, type Tone } from "@lib/core";
+import { springs, type Tone } from "@aadi-ui/core";
 import { useReducedMotion } from "../provider";
 import { useControllableState } from "../hooks";
 import { useMagnetic } from "../magnetic";
@@ -32,12 +32,15 @@ export interface ButtonProps extends NativeButtonProps {
   variant?: ButtonVariant;
   /** Colour family. Defaults to blue (red for destructive). */
   tone?: Tone;
+  /** "sm", "md" or "lg". Default "md". */
   size?: ButtonSize;
   /** Shows a spinner, keeps the button's width, blocks clicks and keeps focus. */
   loading?: boolean;
   /** Accessible name used while loading. */
   loadingLabel?: string;
+  /** Icon before the text. */
   leadingIcon?: ReactNode;
+  /** Icon after the text. */
   trailingIcon?: ReactNode;
   /** Square button with only an icon. Requires `aria-label`. */
   iconOnly?: boolean;
@@ -158,8 +161,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 // ---------------------------------------------------------------------------
 
 export interface ToggleButtonProps extends Omit<ButtonProps, "children" | "loading" | "onChange"> {
+  /** Whether it is on (controlled). */
   pressed?: boolean;
+  /** Initial state when uncontrolled. */
   defaultPressed?: boolean;
+  /** Called with the new pressed state. */
   onPressedChange?: (pressed: boolean) => void;
   /** Icon or label; pass a function to swap it by state (e.g. outline vs filled heart). */
   children: ReactNode | ((pressed: boolean) => ReactNode);

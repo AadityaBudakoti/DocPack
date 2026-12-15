@@ -43,6 +43,7 @@ export function useIsApple(): boolean {
 export interface KbdProps {
   /** e.g. "Mod+B" */
   combo: string;
+  /** Extra class on the root element. */
   className?: string;
 }
 

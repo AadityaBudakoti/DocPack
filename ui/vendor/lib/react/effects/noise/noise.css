@@ -1,0 +1,30 @@
+@layer lk {
+.lk-noise {
+  z-index: 2;
+  opacity: var(--lk-noise-a, 0.06);
+}
+.lk-noise__grain {
+  position: absolute;
+  /* Oversized so the stepped jitter never shows an edge. */
+  inset: -20%;
+  background-image: var(--lk-noise-img);
+  background-size: var(--lk-noise-size, 160px);
+}
+.lk-noise[data-animated] .lk-noise__grain {
+  animation: lk-grain 1s steps(8) infinite;
+}
+@keyframes lk-grain {
+  0% { transform: translate3d(0, 0, 0); }
+  12% { transform: translate3d(-5%, 3%, 0); }
+  25% { transform: translate3d(4%, -6%, 0); }
+  37% { transform: translate3d(-7%, -2%, 0); }
+  50% { transform: translate3d(6%, 5%, 0); }
+  62% { transform: translate3d(-2%, 7%, 0); }
+  75% { transform: translate3d(7%, -3%, 0); }
+  87% { transform: translate3d(-4%, -7%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk-noise__grain { animation: none !important; }
+}
+}

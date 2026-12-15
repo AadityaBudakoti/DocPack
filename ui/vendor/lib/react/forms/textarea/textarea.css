@@ -1,0 +1,13 @@
+@layer lk {
+.lk-textarea { align-items: stretch; padding: 0; cursor: text; }
+.lk-textarea__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px var(--lk-ctl-px);
+  line-height: 1.45;
+  overflow-y: hidden;
+  scroll-padding-block: 9px;
+}
+.lk-textarea[data-size="sm"] .lk-textarea__input { padding-block: 6px; }
+.lk-textarea[data-size="lg"] .lk-textarea__input { padding-block: 12px; }
+}

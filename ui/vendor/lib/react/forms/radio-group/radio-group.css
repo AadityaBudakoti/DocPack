@@ -1,0 +1,125 @@
+@layer lk {
+.lk-radios__list { display: grid; gap: 10px; }
+.lk-radios__list[data-orientation="horizontal"] { display: flex; flex-wrap: wrap; column-gap: 20px; row-gap: 10px; }
+.lk-radios[data-variant="cards"] .lk-radios__list { gap: 10px; }
+.lk-radios[data-variant="cards"] .lk-radios__list[data-orientation="horizontal"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+
+.lk-radio {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--lk-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lk-radios__list[data-size="sm"] .lk-radio { font-size: 13px; gap: 8px; }
+.lk-radios__list[data-size="lg"] .lk-radio { font-size: 17px; }
+/* The real radio covers the mark: invisible, but focusable, clickable and announced. */
+.lk-radio__input {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+  z-index: 1;
+}
+.lk-radio__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 0;
+  border-radius: 50%;
+  background: var(--lk-surface);
+  box-shadow: inset 0 0 0 1.5px var(--lk-field-border);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.lk-radio__mark::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lk-tone-on-fill);
+  transform: scale(0);
+  transition: transform 220ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.lk-radio[data-checked] .lk-radio__mark { background: var(--lk-tone-fill); box-shadow: none; }
+.lk-radio[data-checked] .lk-radio__mark::after { transform: scale(1); }
+.lk-radio[data-invalid]:not([data-checked]) .lk-radio__mark { box-shadow: inset 0 0 0 1.5px var(--lk-red); }
+.lk-radio__input:focus-visible ~ .lk-radio__mark { outline: 3px solid var(--lk-focus); outline-offset: 2px; }
+@media (hover: hover) { .lk-radio:not([data-disabled]):not([data-checked]):hover .lk-radio__mark { box-shadow: inset 0 0 0 1.5px var(--lk-tone); } }
+.lk-radio:not([data-disabled]):active .lk-radio__mark { transform: scale(0.92); }
+.lk-radio__mark { transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease; }
+.lk-radios[data-still] :is(.lk-radio__mark, .lk-radio__mark::after) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :is(.lk-radio__mark, .lk-radio__mark::after) { transition: none; } }
+.lk-radio__text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.lk-radio__label { overflow-wrap: anywhere; }
+.lk-radio__desc { font-size: 13px; color: var(--lk-text-secondary); overflow-wrap: anywhere; }
+.lk-radio__aside { flex: none; margin-inline-start: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lk-radio__icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 9px; background: var(--lk-fill); color: var(--lk-text); }
+.lk-radio__icon > svg { width: 20px; height: 20px; }
+.lk-radio[data-disabled] { opacity: 0.45; cursor: not-allowed; }
+.lk-radios__list[data-orientation="horizontal"] .lk-radio__text { flex: initial; }
+
+/* Cards */
+.lk-radios[data-variant="cards"] .lk-radio {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  padding-inline-end: 40px;
+  border-radius: 14px;
+  background: var(--lk-surface);
+  box-shadow: inset 0 0 0 1px var(--lk-field-border);
+  transition: box-shadow 160ms ease, background-color 160ms ease, transform 160ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.lk-radios[data-variant="cards"] .lk-radio__label { font-weight: 600; }
+.lk-radios[data-variant="cards"] .lk-radio__input { inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.lk-radios[data-variant="cards"] .lk-radio__mark {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  width: 20px;
+  height: 20px;
+  color: var(--lk-tone-on-fill);
+}
+.lk-radios[data-variant="cards"] .lk-radio__mark::after { display: none; }
+.lk-radios[data-variant="cards"] .lk-radio__mark > svg { width: 14px; height: 14px; stroke-width: 2.6; opacity: 0; transform: scale(0.6); transition: opacity 160ms ease, transform 220ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.lk-radios[data-variant="cards"] .lk-radio[data-checked] .lk-radio__mark > svg { opacity: 1; transform: scale(1); }
+.lk-radios[data-variant="cards"] .lk-radio[data-checked] {
+  background: color-mix(in srgb, var(--lk-tone-tint) 55%, var(--lk-surface));
+  box-shadow: inset 0 0 0 2px var(--lk-tone-fill);
+}
+.lk-radios[data-variant="cards"] .lk-radio[data-checked] .lk-radio__icon { background: var(--lk-tone-fill); color: var(--lk-tone-on-fill); }
+.lk-radios[data-variant="cards"] .lk-radio[data-invalid]:not([data-checked]) { box-shadow: inset 0 0 0 1px var(--lk-red); }
+.lk-radios[data-variant="cards"] .lk-radio:has(.lk-radio__input:focus-visible) { outline: 3px solid var(--lk-focus); outline-offset: 2px; }
+.lk-radios[data-variant="cards"] .lk-radio__input:focus-visible ~ .lk-radio__mark { outline: none; }
+.lk-radios[data-variant="cards"] .lk-radio:not([data-disabled]):active { transform: scale(0.985); }
+.lk-radios[data-variant="cards"] .lk-radio__mark { transform: none !important; }
+.lk-radios[data-variant="cards"] .lk-radio__aside { font-size: 15px; }
+.lk-radios[data-variant="cards"] .lk-radio { display: grid; grid-template-columns: 1fr; row-gap: 6px; align-content: start; }
+.lk-radios[data-variant="cards"] .lk-radio:has(.lk-radio__icon) { grid-template-columns: auto 1fr; }
+.lk-radios[data-variant="cards"] .lk-radio__icon { grid-row: span 2; }
+.lk-radios[data-variant="cards"] .lk-radio__aside { grid-column: -2; margin-inline-start: 0; }
+.lk-radios[data-still] .lk-radio { transition: none; transform: none !important; }
+@media (prefers-reduced-motion: reduce) { .lk-radios[data-variant="cards"] .lk-radio { transform: none !important; } }
+
+@media (pointer: coarse) {
+  .lk-radios[data-variant="list"] .lk-radio { min-height: 44px; align-items: center; }
+  .lk-radios[data-variant="list"] .lk-radio__input { inset: 0; width: 100%; height: 100%; }
+}
+@media (forced-colors: active) {
+  .lk-radio__mark { border: 1.5px solid ButtonText; }
+  .lk-radio[data-checked] .lk-radio__mark { background: Highlight; }
+  .lk-radios[data-variant="cards"] .lk-radio { border: 1px solid ButtonText; }
+  .lk-radios[data-variant="cards"] .lk-radio[data-checked] { border: 3px solid Highlight; }
+}
+}

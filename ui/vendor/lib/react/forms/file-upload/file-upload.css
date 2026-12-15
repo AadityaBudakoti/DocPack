@@ -1,0 +1,70 @@
+@layer lk {
+.lk-upload { display: grid; gap: 10px; min-width: 0; font-family: var(--lk-font); color: var(--lk-text); }
+.lk-upload__zone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lk-fill) 45%, var(--lk-surface));
+  outline: 1.5px dashed var(--lk-field-border);
+  outline-offset: -1.5px;
+  text-align: center;
+  transition: background-color 160ms ease, outline-color 160ms ease, transform 200ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.lk-upload__zone[data-over] { background: var(--lk-tone-tint); outline-color: var(--lk-tone-fill); outline-style: solid; transform: scale(1.01); }
+.lk-upload__zone[data-invalid] { outline-color: var(--lk-red); }
+.lk-upload[data-still] .lk-upload__zone { transform: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .lk-upload__zone { transform: none !important; } }
+.lk-upload[data-disabled] .lk-upload__zone { opacity: 0.55; }
+.lk-upload__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--lk-surface); color: var(--lk-blue); box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
+.lk-upload__icon > svg { width: 22px; height: 22px; }
+.lk-upload__text { margin: 0; font-size: 14px; line-height: 1.4; }
+.lk-upload__btn {
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lk-blue);
+  font: 600 14px var(--lk-font);
+  cursor: pointer;
+}
+.lk-upload__btn:hover { text-decoration: underline; }
+.lk-upload__btn:focus-visible { outline: 3px solid var(--lk-focus); outline-offset: 2px; }
+.lk-upload__limits { margin: 0; font-size: 12.5px; color: var(--lk-text-secondary); }
+.lk-upload__input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
+.lk-upload__drophint { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: color-mix(in srgb, var(--lk-tone-tint) 92%, transparent); color: var(--lk-tone-on-tint); font-weight: 600; pointer-events: none; }
+.lk-upload__errors { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; font-weight: 500; color: var(--lk-red); }
+.lk-upload__errors li { display: flex; gap: 5px; align-items: flex-start; overflow-wrap: anywhere; }
+.lk-upload__errors svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.lk-upload__list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lk-upload__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 8px 8px 8px;
+  border-radius: 12px;
+  background: var(--lk-surface);
+  box-shadow: inset 0 0 0 1px var(--lk-fill-hover);
+  animation: lk-upload-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+@keyframes lk-upload-in { from { opacity: 0; transform: translateY(-4px); } }
+.lk-upload[data-still] .lk-upload__item { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lk-upload__item { animation: none; } }
+.lk-upload__item[data-status="error"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lk-red) 60%, transparent); }
+.lk-upload__thumb { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 8px; background: var(--lk-fill); color: var(--lk-text-secondary); }
+.lk-upload__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.lk-upload__thumb > svg { width: 20px; height: 20px; }
+.lk-upload__meta { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.lk-upload__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+.lk-upload__sub { font-size: 12px; color: var(--lk-text-secondary); font-variant-numeric: tabular-nums; }
+.lk-upload__ok { color: var(--lk-green); }
+.lk-upload__ok svg { width: 12px; height: 12px; vertical-align: -1px; margin-inline-end: 2px; }
+.lk-upload__err { font-size: 12px; color: var(--lk-red); font-weight: 500; }
+.lk-upload__bar { display: block; height: 4px; border-radius: 2px; background: var(--lk-fill); overflow: hidden; }
+.lk-upload__bar > span { display: block; height: 100%; background: var(--lk-tone-fill); transform-origin: left; transition: transform 200ms linear; }
+[dir="rtl"] .lk-upload__bar > span { transform-origin: right; }
+}

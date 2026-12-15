@@ -7,7 +7,7 @@
   max-width: 100%;
   padding: 2px;
   gap: 2px;
-  border-radius: 9px;
+  border-radius: var(--lk-radius-sm);
   background: var(--lk-fill);
   font-family: var(--lk-font);
 }
@@ -18,7 +18,7 @@
   height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--lk-radius-xs);
   background: transparent;
   color: var(--lk-text);
   font: inherit;
@@ -35,7 +35,7 @@
 @media (hover: hover) {
   .lk-seg__item[data-state="off"]:not(:disabled):hover { background: var(--lk-fill-hover); }
 }
-.lk-seg__item:focus-visible { outline: 3px solid var(--lk-focus); outline-offset: 0; }
+.lk-seg__item:focus-visible { outline: var(--lk-focus-width) solid var(--lk-focus); outline-offset: 0; }
 .lk-seg__item:disabled { color: var(--lk-text-tertiary); }
 @media (pointer: coarse) {
   .lk-seg__item { height: 36px; }

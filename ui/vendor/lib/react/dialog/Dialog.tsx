@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useIsoLayoutEffect } from "../hooks";
 import { motion, useDragControls, type PanInfo } from "motion/react";
-import { springs } from "@lib/core";
+import { springs } from "@aadi-ui/core";
 import { useReducedMotion } from "../provider";
 import { cx } from "../utils";
 import "./dialog.css";
@@ -33,12 +33,17 @@ function unlockScroll() {
 // ---------------------------------------------------------------------------
 
 export interface DialogProps {
+  /** Whether it is shown (controlled). */
   open: boolean;
+  /** Called with the new open state; `false` when it is dismissed (close button, Escape, backdrop). */
   onOpenChange: (open: boolean) => void;
   /** Required: every dialog needs an accessible name. Hide it visually with `hideTitle`. */
   title: ReactNode;
+  /** Hide the visible title (it still names the dialog for screen readers). */
   hideTitle?: boolean;
+  /** Text under the title; also the dialog's accessible description. */
   description?: ReactNode;
+  /** Dialog body. */
   children?: ReactNode;
   /** Buttons row, aligned to the end. */
   footer?: ReactNode;
@@ -53,6 +58,7 @@ export interface DialogProps {
   dismissible?: boolean;
   /** Max width in px. */
   width?: number;
+  /** Extra class on the root element. */
   className?: string;
   /**
    * Called after the close animation finishes and focus has returned.
@@ -91,6 +97,20 @@ export function Dialog({
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
+  // Whether this dialog holds one of the shared scroll locks. Kept here rather than read
+  // from the element: on unmount React has already detached `ref` before cleanups run.
+  const holdsLock = useRef(false);
+  const takeLock = () => {
+    if (holdsLock.current) return;
+    holdsLock.current = true;
+    lockScroll();
+  };
+  const dropLock = () => {
+    if (!holdsLock.current) return;
+    holdsLock.current = false;
+    unlockScroll();
+  };
+
   /**
    * Leave modal mode the moment closing starts: page becomes interactive again, scroll
    * unlocks and focus returns immediately, instead of after the exit animation. The
@@ -101,7 +121,7 @@ export function Dialog({
     if (!d) return;
     const hadFocusInside = d.contains(document.activeElement);
     if (d.open) d.close();
-    unlockScroll();
+    dropLock();
     // show() runs the dialog focusing steps (it would pull focus back inside), so re-show
     // first and restore focus after.
     if (keepPainting) d.show();
@@ -122,7 +142,7 @@ export function Dialog({
       // React's autoFocus runs before showModal() and gets overridden by the dialog
       // focusing steps; data-autofocus (or the native attribute) picks the element instead.
       d.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-      lockScroll();
+      takeLock();
       setPhase("open");
     } else if (!open && phase === "open") {
       releaseModal(!reduced);
@@ -139,9 +159,14 @@ export function Dialog({
     return () => window.clearTimeout(t);
   }, [phase]);
 
-  // Exit animation finished (or skipped).
+  // Exit animation finished (or skipped). Only on a change into "closed": on the first
+  // render phase is "closed" too, and a dialog mounted with open=true has already been
+  // shown by the layout effect above, so closing it here would dismiss it straight away.
+  const prevPhase = useRef<Phase>(phase);
   useEffect(() => {
-    if (phase !== "closed") return;
+    const was = prevPhase.current;
+    prevPhase.current = phase;
+    if (phase !== "closed" || was === "closed") return;
     const d = ref.current;
     if (d?.open) d.close();
     if (returnFocus.current) {
@@ -151,11 +176,19 @@ export function Dialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  // Unmounting while open (route change) must not leave the page locked.
+  // Unmounting while open (route change, or the parent stops rendering it) must not leave
+  // the page locked, and focus goes back where it came from if it was inside.
   useEffect(
     () => () => {
-      if (ref.current?.open) unlockScroll();
+      if (!holdsLock.current) return;
+      dropLock();
+      const target = returnFocus.current;
+      const active = document.activeElement;
+      if (target && target.isConnected && (!active || active === document.body || !active.isConnected)) {
+        target.focus({ preventScroll: true });
+      }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
@@ -190,7 +223,7 @@ export function Dialog({
       onClose={() => {
         // The browser closed it on its own while modal (not via releaseModal). Sync state.
         if (phaseRef.current === "open" && !ref.current?.open) {
-          unlockScroll();
+          dropLock();
           setPhase("closed");
           onOpenChange(false);
         }

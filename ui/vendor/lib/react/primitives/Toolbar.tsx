@@ -7,9 +7,11 @@ import "./toolbar.css";
 export interface ToolbarProps {
   /** Required: names the toolbar, e.g. "Formatting". */
   "aria-label": string;
+  /** Toolbar buttons, groups and separators. */
   children: ReactNode;
   /** "labels": icon with caption underneath (Pages). "compact": icons only. */
   variant?: "labels" | "compact";
+  /** Extra class on the root element. */
   className?: string;
 }
 
@@ -24,9 +26,18 @@ export function Toolbar({ children, variant = "labels", className, ...rest }: To
   );
 }
 
-export function ToolbarGroup({ children, label }: { children: ReactNode; label?: string }) {
+export interface ToolbarGroupProps {
+  /** Buttons in the group. */
+  children: ReactNode;
+  /** Accessible name of the group. */
+  label?: string;
+  /** Extra class on the root element. */
+  className?: string;
+}
+
+export function ToolbarGroup({ children, label, className }: ToolbarGroupProps) {
   return (
-    <div className="lk-toolbar__group" role="group" aria-label={label}>
+    <div className={cx("lk-toolbar__group", className)} role="group" aria-label={label}>
       {children}
     </div>
   );
@@ -36,9 +47,11 @@ export const ToolbarSeparator = () => <TB.Separator className="lk-toolbar__sep" 
 export const ToolbarSpacer = () => <div className="lk-toolbar__spacer" aria-hidden="true" />;
 
 export interface ToolbarButtonProps extends Omit<ComponentPropsWithoutRef<"button">, "children"> {
+  /** Icon; the label shows under it or in a tooltip, depending on the toolbar variant. */
   icon: ReactNode;
   /** Visible caption (labels variant) and accessible name (always). */
   label: string;
+  /** Keyboard shortcut shown in the tooltip. */
   shortcut?: string;
   /** Toggle buttons: pressed state (aria-pressed). */
   pressed?: boolean;
@@ -73,17 +86,23 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(f
 });
 
 export interface ToolbarToggleGroupProps {
+  /** Accessible name of the group ("Text style"). */
   "aria-label": string;
   /** Multiple (bold + italic) or single (alignment). */
   type: "multiple" | "single";
+  /** Pressed item value(s): an array for "multiple", a string for "single" (controlled). */
   value: string[] | string;
+  /** Called with the new pressed value(s). */
   onValueChange: (v: string[] | string) => void;
+  /** The toggles: value, label (tooltip and accessible name), icon, optional shortcut. */
   items: Array<{ value: string; label: string; icon: ReactNode; shortcut?: string; disabled?: boolean }>;
+  /** Extra class on the group. */
+  className?: string;
 }
 
 /** Joined segment of icon toggles (B I U S, alignment) living inside a Toolbar. */
-export function ToolbarToggleGroup({ type, value, onValueChange, items, ...rest }: ToolbarToggleGroupProps) {
-  const common = { className: "lk-toolbar__toggles", "aria-label": rest["aria-label"] };
+export function ToolbarToggleGroup({ type, value, onValueChange, items, className, ...rest }: ToolbarToggleGroupProps) {
+  const common = { className: cx("lk-toolbar__toggles", className), "aria-label": rest["aria-label"] };
   const children = items.map((it) => (
     <Tooltip key={it.value} label={it.label} shortcut={it.shortcut}>
       <TB.ToggleItem value={it.value} aria-label={it.label} className="lk-toolbar__toggle" disabled={it.disabled}>

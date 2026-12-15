@@ -1,0 +1,117 @@
+@layer lk {
+/* ---------- beams */
+.lk-beams__line {
+  position: absolute;
+  overflow: hidden;
+}
+.lk-beams__line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--lk-text);
+  opacity: var(--lk-beam-line-a, 0.08);
+}
+.lk-beams[data-orientation="vertical"] .lk-beams__line {
+  top: 0;
+  bottom: 0;
+  inset-inline-start: var(--p);
+  width: 1px;
+}
+.lk-beams[data-orientation="horizontal"] .lk-beams__line {
+  left: 0;
+  right: 0;
+  top: var(--p);
+  height: 1px;
+}
+.lk-beams__beam {
+  position: absolute;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: lk-beam-v 10s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.lk-beams[data-orientation="vertical"] .lk-beams__beam {
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 22%;
+  background: linear-gradient(to bottom, transparent, var(--lk-beam-color, var(--lk-accent)));
+}
+.lk-beams[data-orientation="horizontal"] .lk-beams__beam {
+  inset-inline-start: 0;
+  top: 0;
+  height: 1px;
+  width: 22%;
+  background: linear-gradient(to right, transparent, var(--lk-beam-color, var(--lk-accent)));
+  animation-name: lk-beam-h;
+}
+[dir="rtl"] .lk-beams[data-orientation="horizontal"] .lk-beams__beam {
+  background: linear-gradient(to left, transparent, var(--lk-beam-color, var(--lk-accent)));
+  animation-name: lk-beam-h-rtl;
+}
+/* The pulse crosses in the first half of its cycle and rests (invisible) for the second. */
+@keyframes lk-beam-v {
+  0% { transform: translate3d(0, -100%, 0); opacity: 0; }
+  6% { opacity: var(--lk-beam-a, 0.55); }
+  44% { opacity: var(--lk-beam-a, 0.55); }
+  50%, 100% { transform: translate3d(0, 460%, 0); opacity: 0; }
+}
+@keyframes lk-beam-h {
+  0% { transform: translate3d(-100%, 0, 0); opacity: 0; }
+  6% { opacity: var(--lk-beam-a, 0.55); }
+  44% { opacity: var(--lk-beam-a, 0.55); }
+  50%, 100% { transform: translate3d(460%, 0, 0); opacity: 0; }
+}
+@keyframes lk-beam-h-rtl {
+  0% { transform: translate3d(100%, 0, 0); opacity: 0; }
+  6% { opacity: var(--lk-beam-a, 0.55); }
+  44% { opacity: var(--lk-beam-a, 0.55); }
+  50%, 100% { transform: translate3d(-460%, 0, 0); opacity: 0; }
+}
+.lk-beams[data-still] .lk-beams__beam {
+  animation: none;
+  opacity: calc(var(--lk-beam-a, 0.55) * 0.6);
+  transform: translate3d(0, calc(var(--i, 1) * 70%), 0);
+}
+.lk-beams[data-still][data-orientation="horizontal"] .lk-beams__beam { transform: translate3d(calc(var(--i, 1) * 70%), 0, 0); }
+[dir="rtl"] .lk-beams[data-still][data-orientation="horizontal"] .lk-beams__beam { transform: translate3d(calc(var(--i, 1) * -70%), 0, 0); }
+
+/* ---------- meteors */
+[dir="rtl"] .lk-meteors { transform: scaleX(-1); }
+.lk-meteors__m {
+  position: absolute;
+  width: 14%;
+  min-width: 60px;
+  height: 1px;
+  border-radius: 1px;
+  opacity: 0;
+  transform-origin: 0 50%;
+  background: linear-gradient(to left, var(--lk-meteor-color, var(--lk-text)), transparent);
+  will-change: transform, opacity;
+  animation: lk-meteor 16s linear infinite;
+}
+/* A small bright head at the leading end. */
+.lk-meteors__m::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--lk-meteor-color, var(--lk-text));
+}
+@keyframes lk-meteor {
+  0% { transform: rotate(var(--a, 145deg)) translate3d(0, 0, 0); opacity: 0; }
+  4% { opacity: var(--lk-meteor-a, 0.4); }
+  36% { opacity: var(--lk-meteor-a, 0.4); }
+  45%, 100% { transform: rotate(var(--a, 145deg)) translate3d(900%, 0, 0); opacity: 0; }
+}
+.lk-meteors[data-still] .lk-meteors__m {
+  animation: none;
+  opacity: calc(var(--lk-meteor-a, 0.4) * 0.6);
+  transform: rotate(var(--a, 145deg)) translate3d(calc(var(--i, 1) * 90%), 0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk-beams__beam, .lk-meteors__m { animation: none !important; opacity: 0; }
+}
+}

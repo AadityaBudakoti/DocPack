@@ -1,0 +1,20 @@
+@layer lk {
+.lk-scrollbar {
+  inset-inline: 0;
+  top: 0;
+  z-index: var(--lk-z-sticky, 100);
+  background: var(--lk-sp-color, var(--lk-accent));
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+[dir="rtl"] .lk-scrollbar { transform-origin: 100% 50%; }
+.lk-scrollbar[data-position="fixed"] { position: fixed; }
+.lk-scrollbar[data-position="sticky"] { position: sticky; }
+.lk-scrollbar[data-position="static"] { position: relative; }
+.lk-scrollscale { width: 100%; }
+.lk-scrollscale__in { transform-origin: 50% 100%; will-change: transform; }
+.lk-parallax { will-change: transform; }
+@media (forced-colors: active) {
+  .lk-scrollbar { background: Highlight; }
+}
+}

@@ -1,0 +1,17 @@
+@layer lk {
+.lk-press {
+  transform: scale(1);
+  /* Release: a soft spring back with the smallest overshoot. */
+  transition: transform 420ms cubic-bezier(0.3, 1.35, 0.5, 1), opacity 260ms ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.lk-press[data-pressed] {
+  transform: scale(var(--lk-press-scale, 0.97));
+  transition: transform 110ms cubic-bezier(0.2, 0, 0.2, 1), opacity 90ms ease;
+}
+.lk-press[data-pressed][data-dim] { opacity: 0.82; }
+@media (prefers-reduced-motion: reduce) {
+  .lk-press, .lk-press[data-pressed] { transform: none; }
+}
+}

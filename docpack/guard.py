@@ -131,6 +131,9 @@ def check_pages(
     out_pdf = None
     try:
         for k in range(start, end):
+            if k in plan.get("finish", {}).get("stats", {}).get("text_pages", []):
+                if not out_doc[k].get_textpage().get_text_bounded().strip():
+                    problems.append(f"Page {k + 1}: the searchable text layer is missing.")
             meta = plan["pages"][k]
             src = sources[meta["src"]]
             if meta["kind"] == "image":

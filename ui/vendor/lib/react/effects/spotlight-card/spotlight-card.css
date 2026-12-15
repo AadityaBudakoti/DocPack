@@ -1,0 +1,61 @@
+@layer lk {
+.lk-spotcard {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--lk-radius-lg);
+  background: var(--lk-surface);
+  color: var(--lk-text);
+  box-shadow: 0 0 0 0.5px var(--lk-glass-stroke-outer), 0 1px 2px rgb(0 0 0 / 0.04);
+  overflow: hidden;
+}
+.lk-spotcard.lk-glass { background: var(--lk-glass-bg); }
+.lk-spotcard > :not(.lk-spotcard__fx) { position: relative; z-index: 1; }
+.lk-spotcard__fx {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+.lk-spotcard__surface,
+.lk-spotcard__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lk-spotcard__surface { --a: var(--lk-sc-a, 0.16); }
+/* The ring: the same light, seen only through a 1px border-shaped mask. */
+.lk-spotcard__ring {
+  --a: var(--lk-sc-ba, 0.7);
+  padding: 1px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.lk-spotcard__light {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--lk-sc-color, var(--lk-accent)), transparent);
+  opacity: var(--a);
+  will-change: transform;
+}
+.lk-spotcard[data-lit] .lk-spotcard__surface,
+.lk-spotcard[data-lit] .lk-spotcard__ring { opacity: 1; }
+/* Touch and Reduce Motion: a still, faint light along the top edge. */
+.lk-spotcard[data-still] .lk-spotcard__surface,
+.lk-spotcard[data-still] .lk-spotcard__ring { opacity: 0.8; }
+.lk-spotcard[data-still] .lk-spotcard__light {
+  top: calc(var(--lk-sc-size, 340px) * -0.62);
+  left: 50%;
+  transform: translateX(-50%) !important;
+}
+@media (forced-colors: active) {
+  .lk-spotcard__fx { display: none; }
+  .lk-spotcard { border: 1px solid CanvasText; }
+}
+}

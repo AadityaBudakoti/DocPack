@@ -1,24 +1,32 @@
 import { forwardRef, useEffect, useRef, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode } from "react";
-import type { Tone } from "@lib/core";
+import type { Tone } from "@aadi-ui/core";
 import { useControllableState, useFormReset } from "../hooks";
 import { cx } from "../utils";
 import "./slider.css";
 
 export interface SliderProps
   extends Omit<ComponentPropsWithoutRef<"input">, "type" | "value" | "defaultValue" | "onChange" | "min" | "max" | "step" | "children"> {
+  /** Current value (controlled). */
   value?: number;
+  /** Initial value when uncontrolled. */
   defaultValue?: number;
+  /** Called with the new value. */
   onValueChange?: (value: number) => void;
   /** Fires once when the user lets go (use for expensive work like saving). */
   onValueCommit?: (value: number) => void;
+  /** Lowest value. Default 0. */
   min?: number;
+  /** Highest value. Default 100. */
   max?: number;
+  /** Step between values. Default 1. */
   step?: number;
   /** Spoken value, e.g. v => `${v} percent`. Screen readers otherwise read the bare number. */
   formatValue?: (value: number) => string;
   /** Icons or text at the ends (e.g. quiet / loud speaker). Decorative. */
   startAdornment?: ReactNode;
+  /** Content after the track (an icon or the value). */
   endAdornment?: ReactNode;
+  /** Colour of the filled part. Default "blue". */
   tone?: Tone;
 }
 

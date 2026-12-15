@@ -126,19 +126,29 @@ export function renderEntries(K: Kit, entries: MenuEntry[]): ReactNode {
 export interface DropdownMenuProps {
   /** The trigger element (usually a Button). It receives the open/close behaviour. */
   children: ReactNode;
+  /** Menu entries: items, checkable items, separators, labels and submenus. */
   items: MenuEntry[];
+  /** Alignment of the menu against the trigger. Default "start". */
   align?: "start" | "center" | "end";
+  /** Side of the trigger the menu opens on (flips when there is no room). Default "bottom". */
   side?: "top" | "bottom" | "left" | "right";
+  /** Whether the menu is open (controlled). Leave undefined to let the trigger manage it. */
   open?: boolean;
+  /** Initial open state when uncontrolled. */
+  defaultOpen?: boolean;
+  /** Called when the menu opens or closes. */
   onOpenChange?: (open: boolean) => void;
+  /** Extra class on the menu panel. */
+  className?: string;
 }
 
-export function DropdownMenu({ children, items, align = "start", side = "bottom", open, onOpenChange }: DropdownMenuProps) {
+/** Menu that opens from a trigger (click, Enter, Space or ↓); full keyboard support and typeahead. */
+export function DropdownMenu({ children, items, align = "start", side = "bottom", open, defaultOpen, onOpenChange, className }: DropdownMenuProps) {
   return (
-    <DM.Root open={open} onOpenChange={onOpenChange}>
+    <DM.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <DM.Trigger asChild>{children}</DM.Trigger>
       <DM.Portal>
-        <DM.Content className="lk-menu lk-glass" align={align} side={side} sideOffset={6} collisionPadding={8}>
+        <DM.Content className={cx("lk-menu lk-glass", className)} align={align} side={side} sideOffset={6} collisionPadding={8}>
           {renderEntries(DM, items)}
         </DM.Content>
       </DM.Portal>
@@ -149,19 +159,25 @@ export function DropdownMenu({ children, items, align = "start", side = "bottom"
 export interface ContextMenuProps {
   /** The area that opens the menu on right-click / long-press / Shift+F10. */
   children: ReactNode;
+  /** Menu entries: items, checkable items, separators, labels and submenus. */
   items: MenuEntry[];
+  /** Called when the menu opens or closes. */
   onOpenChange?: (open: boolean) => void;
+  /** Turn the context menu off (the browser's own menu shows instead). */
   disabled?: boolean;
+  /** Extra class on the menu panel. */
+  className?: string;
 }
 
-export function ContextMenu({ children, items, onOpenChange, disabled }: ContextMenuProps) {
+/** Right-click / long-press / Shift+F10 menu for an area. */
+export function ContextMenu({ children, items, onOpenChange, disabled, className }: ContextMenuProps) {
   return (
     <CM.Root onOpenChange={onOpenChange}>
       <CM.Trigger asChild disabled={disabled}>
         {children}
       </CM.Trigger>
       <CM.Portal>
-        <CM.Content className="lk-menu lk-glass" collisionPadding={8}>
+        <CM.Content className={cx("lk-menu lk-glass", className)} collisionPadding={8}>
           {renderEntries(CM, items)}
         </CM.Content>
       </CM.Portal>
@@ -170,8 +186,11 @@ export function ContextMenu({ children, items, onOpenChange, disabled }: Context
 }
 
 export interface MenuBarProps {
+  /** Top-level menus with their entries. */
   menus: Array<{ label: string; items: MenuEntry[] }>;
+  /** Extra class on the root element. */
   className?: string;
+  /** Accessible name, for when there is no visible label. */
   "aria-label"?: string;
 }
 

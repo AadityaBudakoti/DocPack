@@ -1,0 +1,39 @@
+@layer lk {
+.lk-badge {
+  --_h: 22px;
+  --_fs: 12px;
+  --_px: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  height: var(--_h);
+  padding-inline: var(--_px);
+  border-radius: var(--lk-radius-pill);
+  background: var(--lk-tone-tint);
+  color: var(--lk-tone-on-tint);
+  font-family: var(--lk-font);
+  font-size: var(--_fs);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+.lk-badge[data-size="sm"] { --_h: 18px; --_fs: 11px; --_px: 6px; gap: 4px; }
+.lk-badge[data-size="lg"] { --_h: 26px; --_fs: 13px; --_px: 10px; }
+.lk-badge[data-variant="filled"] { background: var(--lk-tone-fill); color: var(--lk-tone-on-fill); }
+.lk-badge[data-variant="outline"] { background: transparent; color: var(--lk-tone); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lk-tone) 45%, transparent); }
+.lk-badge__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lk-badge__dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lk-tone-fill); }
+.lk-badge[data-variant="filled"] .lk-badge__dot { background: currentColor; }
+.lk-badge--dot-only { width: 10px; height: 10px; padding: 0; background: none; box-shadow: none; }
+.lk-badge--dot-only .lk-badge__dot { width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--lk-surface); }
+@media (forced-colors: active) {
+  .lk-badge { border: 1px solid CanvasText; }
+  .lk-badge__dot { background: CanvasText; }
+}
+}

@@ -6,13 +6,19 @@ import "./menu.css";
 export interface PopoverProps {
   /** Trigger element (receives aria-expanded / aria-controls automatically). */
   children: ReactNode;
+  /** What the popover shows. */
   content: ReactNode;
+  /** Whether it is shown (controlled). */
   open?: boolean;
+  /** Called with the new open state; `false` when it is dismissed (close button, Escape, backdrop). */
   onOpenChange?: (open: boolean) => void;
+  /** Side of the trigger it opens on (flips when there is no room). Default "bottom". */
   side?: "top" | "bottom" | "left" | "right";
+  /** Alignment against the trigger. Default "center". */
   align?: "start" | "center" | "end";
   /** Accessible name for the panel when it has no visible heading. */
   label?: string;
+  /** Extra class on the root element. */
   className?: string;
   /** Keep focus on the trigger when opening (for pickers driven from a text field). */
   preventAutoFocus?: boolean;
@@ -40,6 +46,25 @@ export function Popover({ children, content, open, onOpenChange, side = "bottom"
   );
 }
 
+export interface AnchoredPopoverProps {
+  /** Viewport rectangle to anchor to (a text selection); null hides it. */
+  rect: { x: number; y: number; width: number; height: number } | null;
+  /** Whether it is shown (controlled). */
+  open: boolean;
+  /** Called with the new open state; `false` when it is dismissed (close button, Escape, backdrop). */
+  onOpenChange?: (open: boolean) => void;
+  /** Popover content. */
+  children: ReactNode;
+  /** Above or below the rectangle. Default "bottom". */
+  side?: "top" | "bottom";
+  /** Alignment against the rectangle. Default "center". */
+  align?: "start" | "center" | "end";
+  /** Extra class on the root element. */
+  className?: string;
+  /** Accessible name of the popover. */
+  label?: string;
+}
+
 /** Popover positioned against an arbitrary rectangle (a text selection, a caret). */
 export function AnchoredPopover({
   rect,
@@ -50,16 +75,7 @@ export function AnchoredPopover({
   align = "center",
   className,
   label,
-}: {
-  rect: { x: number; y: number; width: number; height: number } | null;
-  open: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children: ReactNode;
-  side?: "top" | "bottom";
-  align?: "start" | "center" | "end";
-  className?: string;
-  label?: string;
-}) {
+}: AnchoredPopoverProps) {
   return (
     <P.Root open={open && !!rect} onOpenChange={onOpenChange}>
       <P.Anchor

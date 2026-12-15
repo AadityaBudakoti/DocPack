@@ -1,6 +1,6 @@
 import { useEffect, useRef, type PointerEvent } from "react";
 import { useSpring, type MotionValue } from "motion/react";
-import { MEDIA } from "@lib/core";
+import { MEDIA } from "@aadi-ui/core";
 import { useMedia, useReducedMotion } from "./provider";
 
 export interface MagneticOptions {

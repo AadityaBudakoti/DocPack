@@ -1,0 +1,43 @@
+@layer lk {
+/* Shared by every effect: a decorative layer that sits behind content and never
+   takes clicks or focus. Put it first inside a positioned container. */
+.lk-fx-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  contain: strict;
+}
+/* Content placed after a layer inside the same container stacks above it. */
+.lk-fx-host {
+  position: relative;
+  isolation: isolate;
+}
+.lk-fx-host > :not(.lk-fx-layer) {
+  position: relative;
+  z-index: 1;
+}
+/* Off-screen, hidden tab, paused or reduced: CSS loops stand still. */
+.lk-fx-layer[data-paused],
+.lk-fx-layer[data-paused] *,
+[data-lk-fx-paused] {
+  animation-play-state: paused !important;
+}
+/* Optional wash behind content so text over an effect keeps 4.5:1. */
+.lk-fx-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lk-fx-scrim[data-scrim="soft"] {
+  background: radial-gradient(ellipse 70% 60% at 50% 50%, color-mix(in srgb, var(--lk-bg) 62%, transparent), transparent 100%);
+}
+.lk-fx-scrim[data-scrim="strong"] {
+  background: color-mix(in srgb, var(--lk-bg) 58%, transparent);
+}
+@media (forced-colors: active) {
+  .lk-fx-layer { display: none; }
+}
+}

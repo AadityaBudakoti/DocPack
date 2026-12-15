@@ -6,10 +6,15 @@ import { cx } from "../utils";
 import "./sheet.css";
 
 export interface BottomSheetProps {
+  /** Whether it is shown (controlled). */
   open: boolean;
+  /** Called with the new open state; `false` when it is dismissed (close button, Escape, backdrop). */
   onOpenChange: (open: boolean) => void;
+  /** Sheet title; also its accessible name. */
   title: string;
+  /** Hide the visible title (it still names the dialog for screen readers). */
   hideTitle?: boolean;
+  /** Sheet content (scrolls inside the sheet). */
   children: ReactNode;
   /** Heights the sheet snaps to, as fractions of the container. Default [0.5, 0.92]. */
   detents?: number[];
@@ -19,6 +24,7 @@ export interface BottomSheetProps {
   contained?: boolean;
   /** Show a dimming backdrop and make the rest inert (modal). Default true. */
   modal?: boolean;
+  /** Extra class on the root element. */
   className?: string;
 }
 

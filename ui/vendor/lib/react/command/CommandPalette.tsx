@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { motion } from "motion/react";
 import { Dialog } from "../dialog/Dialog";
 import { useReducedMotion } from "../provider";
+import { cx } from "../utils";
 import "./command.css";
 
 export interface CommandItem {
@@ -18,14 +19,20 @@ export interface CommandItem {
 }
 
 export interface CommandPaletteProps {
+  /** Commands: label, group, keywords, shortcut and what to run. */
   items: CommandItem[];
+  /** Whether it is shown (controlled). */
   open: boolean;
+  /** Called with the new open state; `false` when it is dismissed (close button, Escape, backdrop). */
   onOpenChange: (open: boolean) => void;
+  /** Search field placeholder. Default "Type a command or search". */
   placeholder?: string;
   /** Listen for ⌘K (Mac) / Ctrl+K (others) to open. */
   hotkey?: boolean;
   /** Shown when nothing matches. */
   emptyMessage?: (query: string) => ReactNode;
+  /** Extra class on the root element. */
+  className?: string;
 }
 
 /** True on Apple platforms, where the modifier is ⌘ rather than Ctrl. */
@@ -96,7 +103,7 @@ export function CommandPalette({
   onOpenChange,
   placeholder = "Search commands",
   hotkey = true,
-  emptyMessage = (q) => <>No results for “{q}”</>,
+  emptyMessage = (q) => <>No results for “{q}”</>, className
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -200,7 +207,7 @@ export function CommandPalette({
 
   let index = -1;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Command palette" hideTitle width={600} className="lk-cmd">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Command palette" hideTitle width={600} className={cx("lk-cmd", className)}>
       <div className="lk-cmd__search">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <circle cx="8.5" cy="8.5" r="5.5" />

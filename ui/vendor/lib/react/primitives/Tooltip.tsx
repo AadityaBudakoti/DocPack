@@ -7,7 +7,14 @@ import "./tooltip.css";
 /** Wrap your app (or toolbar) once: tooltips then share one delay, like macOS. */
 const HasProvider = createContext(false);
 
-export function TooltipProvider({ children, delay = 700 }: { children: ReactNode; delay?: number }) {
+export interface TooltipProviderProps {
+  /** Part of the app whose tooltips share one delay. */
+  children: ReactNode;
+  /** Hover delay before the first tooltip, in ms. */
+  delay?: number;
+}
+
+export function TooltipProvider({ children, delay = 700 }: TooltipProviderProps) {
   return (
     <T.Provider delayDuration={delay} skipDelayDuration={400}>
       <HasProvider.Provider value={true}>{children}</HasProvider.Provider>
@@ -16,9 +23,13 @@ export function TooltipProvider({ children, delay = 700 }: { children: ReactNode
 }
 
 export interface TooltipProps {
+  /** The element that shows the tooltip on hover and focus. */
   children: ReactNode;
+  /** Tooltip text. */
   label: ReactNode;
+  /** Keyboard shortcut shown after the text ("Mod+B"). */
   shortcut?: string;
+  /** Side it appears on. Default "bottom". */
   side?: "top" | "bottom" | "left" | "right";
 }
 

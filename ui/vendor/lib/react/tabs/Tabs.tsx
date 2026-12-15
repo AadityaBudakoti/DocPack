@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { springs } from "@lib/core";
+import { springs } from "@aadi-ui/core";
 import { useReducedMotion } from "../provider";
 import { useControllableState, useIsoLayoutEffect } from "../hooks";
 import { cx } from "../utils";
@@ -44,14 +44,18 @@ const panelId = (base: string, v: string) => `${base}-panel-${safe(v)}`;
 // ---------------------------------------------------------------------------
 
 export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange"> {
+  /** Value of the selected tab (controlled). */
   value?: string;
+  /** Initial value when uncontrolled. */
   defaultValue?: string;
+  /** Called with the new value. */
   onValueChange?: (value: string) => void;
   /**
    * "automatic": arrow keys move focus and select (best when panels are cheap).
    * "manual": arrow keys move focus; Enter/Space selects (use when a panel is slow to render).
    */
   activation?: Activation;
+  /** A TabList and the TabPanels. */
   children: ReactNode;
 }
 
@@ -84,6 +88,7 @@ export interface TabListProps extends HTMLAttributes<HTMLDivElement> {
   glass?: boolean;
   /** Required unless `aria-labelledby` is set: screen readers announce it on entry. */
   "aria-label"?: string;
+  /** The Tab buttons. */
   children: ReactNode;
 }
 
@@ -216,8 +221,11 @@ export function TabList({ glass = false, className, children, onKeyDown, ...rest
 // ---------------------------------------------------------------------------
 
 export interface TabProps extends Omit<HTMLAttributes<HTMLButtonElement>, "onSelect"> {
+  /** Value that selects this tab; matches a TabPanel's `value`. */
   value: string;
+  /** Disables the control: not focusable or clickable, shown dimmed. */
   disabled?: boolean;
+  /** Tab label. */
   children: ReactNode;
 }
 
@@ -297,9 +305,11 @@ export function Tab({ value, disabled = false, className, children, onClick, ...
 // ---------------------------------------------------------------------------
 
 export interface TabPanelProps extends HTMLAttributes<HTMLDivElement> {
+  /** Value of the Tab that shows this panel. */
   value: string;
   /** Keep the panel in the DOM while hidden (preserves form state, video position, etc.). */
   keepMounted?: boolean;
+  /** Panel content. */
   children: ReactNode;
 }
 

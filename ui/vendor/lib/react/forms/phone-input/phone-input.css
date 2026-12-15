@@ -1,0 +1,33 @@
+@layer lk {
+.lk-phone__country {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  min-height: 30px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: calc(var(--lk-ctl-radius) - 4px);
+  background: var(--lk-fill);
+  color: var(--lk-text);
+  font: inherit;
+  font-size: 0.93em;
+  white-space: nowrap;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .lk-phone__country:not(:disabled):hover { background: var(--lk-fill-hover); } }
+.lk-phone__country:focus-visible { outline: 2px solid var(--lk-accent); outline-offset: 1px; }
+.lk-phone__country:disabled { color: var(--lk-text-secondary); }
+.lk-phone__iso { font-weight: 600; font-size: 0.86em; letter-spacing: 0.02em; }
+.lk-phone__dial { font-variant-numeric: tabular-nums; color: var(--lk-text); }
+.lk-phone__chev { display: grid; color: var(--lk-text-secondary); }
+.lk-phone__chev > svg { width: 13px; height: 13px; }
+.lk-phone__field { padding-inline-start: 10px; }
+.lk-phone__field .lk-control__input { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.lk-phone__plus { color: var(--lk-text-secondary); margin-inline-end: -6px; }
+.lk-phone__pop { width: 300px; }
+.lk-phone .lk-igroup__addon[data-kind="control"] { max-width: none; }
+@media (pointer: coarse) { .lk-phone__country { min-height: 36px; } }
+}
+@layer lk { [dir="rtl"] .lk-phone__field .lk-control__input { text-align: right; } }

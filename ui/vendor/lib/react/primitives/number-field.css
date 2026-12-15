@@ -6,7 +6,7 @@
   align-items: center;
   height: 28px;
   padding-inline-start: 8px;
-  border-radius: 7px;
+  border-radius: var(--lk-radius-xs);
   background: var(--lk-surface);
   box-shadow: inset 0 0 0 1px var(--lk-field-border);
   transition: box-shadow 120ms ease;
@@ -37,8 +37,8 @@
 }
 .lk-num__steps button > svg { width: 7px; height: 5px; }
 .lk-num__steps button:active:not(:disabled) { background: var(--lk-fill-hover); color: var(--lk-text); }
-.lk-num__steps button:disabled { opacity: 0.35; }
-.lk-num[data-disabled] { opacity: 0.45; }
+.lk-num__steps button:disabled { opacity: var(--lk-disabled-opacity); }
+.lk-num[data-disabled] { opacity: var(--lk-disabled-opacity); }
 @media (pointer: coarse) {
   .lk-num__box { height: 36px; }
   .lk-num__steps button { width: 28px; }

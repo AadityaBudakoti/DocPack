@@ -54,11 +54,27 @@
   /* Field and control outlines: 3:1 against the page in both themes. */
   --lk-field-border: #8a8a8e;
 
+  /* Corner radii. Pick the step nearest the element's size; nested corners use the
+     next step down. 2xs/xs (added in 2.3) cover tags, keys and swatches; card covers
+     cards, tiles and bubbles. */
+  --lk-radius-2xs: 4px;
+  --lk-radius-xs: 7px;
   --lk-radius-sm: 10px;
   --lk-radius-md: 14px;
+  --lk-radius-card: 18px;
   --lk-radius-lg: 22px;
   --lk-radius-xl: 30px;
   --lk-radius-pill: 999px;
+
+  /* Focus ring (2.3): every focusable control uses this width and offset with --lk-focus. */
+  --lk-focus-width: 3px;
+  --lk-focus-offset: 2px;
+
+  /* Disabled controls (2.3): one opacity everywhere. Text inside stays a fill, never the only cue. */
+  --lk-disabled-opacity: 0.4;
+
+  /* Smallest touch target (Apple HIG). */
+  --lk-touch-target: 44px;
 }
 
 [data-lk-theme="dark"] {
@@ -111,10 +127,6 @@
     --lk-glass-glow: rgba(255, 255, 255, 0.18);
     --lk-glass-rim-strong: rgba(255, 255, 255, 0.42);
     --lk-glass-rim-weak: rgba(255, 255, 255, 0.08);
-  --lk-glass-sheen: rgba(255, 255, 255, 0.12);
-  --lk-glass-glow: rgba(255, 255, 255, 0.18);
-  --lk-glass-rim-strong: rgba(255, 255, 255, 0.42);
-  --lk-glass-rim-weak: rgba(255, 255, 255, 0.08);
     --lk-glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 34px rgba(0, 0, 0, 0.45);
     --lk-thumb: rgba(99, 99, 102, 0.9);
     --lk-thumb-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 10px rgba(0, 0, 0, 0.3);
@@ -200,8 +212,8 @@
 /* ---------- Shared focus ring ---------- */
 
 .lk-focusable:focus-visible {
-  outline: 3px solid var(--lk-focus);
-  outline-offset: 2px;
+  outline: var(--lk-focus-width) solid var(--lk-focus);
+  outline-offset: var(--lk-focus-offset);
 }
 
 @media (forced-colors: active) {

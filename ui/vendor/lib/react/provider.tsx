@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
-import { isWebGLAvailable, matchMediaSafe, MEDIA, subscribeMedia } from "@lib/core";
+import { isWebGLAvailable, matchMediaSafe, MEDIA, subscribeMedia } from "@aadi-ui/core";
 
 export type ReducedMotionSetting = "user" | "always" | "never";
 export type WebGLSetting = "auto" | "off";
@@ -17,6 +17,7 @@ export interface LibProviderProps {
   reducedMotion?: ReducedMotionSetting;
   /** "off" forces every WebGL component onto its CSS fallback. */
   webgl?: WebGLSetting;
+  /** Your app. */
   children: ReactNode;
 }
 

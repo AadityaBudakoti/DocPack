@@ -1,0 +1,22 @@
+@layer lk {
+.lk-sep {
+  --lk-sep-color: color-mix(in srgb, var(--lk-text) 13%, transparent);
+  flex: none;
+  border: 0;
+  margin: 0;
+}
+.lk-sep[data-orientation="horizontal"]:not(.lk-sep--label) { height: 0; border-block-start: 0.5px solid var(--lk-sep-color); width: auto; align-self: stretch; }
+.lk-sep[data-orientation="vertical"] { width: 0; border-inline-start: 0.5px solid var(--lk-sep-color); align-self: stretch; min-height: 1em; }
+/* Hairlines: half a pixel on 2× screens, one pixel elsewhere. */
+@media (max-resolution: 1.5dppx) {
+  .lk-sep[data-orientation="horizontal"]:not(.lk-sep--label) { border-block-start-width: 1px; }
+  .lk-sep[data-orientation="vertical"] { border-inline-start-width: 1px; }
+}
+.lk-sep--label { display: flex; align-items: center; gap: 12px; font: 600 12px/1.2 var(--lk-font); color: var(--lk-text-secondary); }
+.lk-sep__line { flex: 1; height: 1px; background: var(--lk-sep-color); }
+.lk-sep__label { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (forced-colors: active) {
+  .lk-sep { border-color: CanvasText !important; }
+  .lk-sep__line { background: CanvasText; }
+}
+}

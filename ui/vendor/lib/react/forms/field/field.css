@@ -1,0 +1,56 @@
+@layer lk {
+.lk-field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  font-family: var(--lk-font);
+  color: var(--lk-text);
+}
+.lk-field__top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.lk-field__label {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.003em;
+  color: var(--lk-text);
+  overflow-wrap: anywhere;
+}
+.lk-field__req { margin-inline-start: 2px; color: var(--lk-red); font-weight: 600; }
+.lk-field__opt { margin-inline-start: 6px; font-weight: 400; color: var(--lk-text-secondary); }
+.lk-field__action { flex: none; font-size: 13px; }
+.lk-field__action a { color: var(--lk-blue); text-decoration: none; }
+.lk-field__action a:hover { text-decoration: underline; }
+.lk-field[data-disabled] .lk-field__label { color: var(--lk-text-secondary); }
+.lk-field__foot { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.lk-field__msgs { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.lk-field__hint,
+.lk-field__error {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.lk-field__hint { color: var(--lk-text-secondary); }
+.lk-field__error { display: flex; align-items: flex-start; gap: 5px; color: var(--lk-red); font-weight: 500; }
+.lk-field__erricon { display: grid; flex: none; padding-top: 1px; }
+.lk-field__erricon > svg { width: 14px; height: 14px; }
+.lk-field__error { animation: lk-field-msg 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes lk-field-msg { from { opacity: 0; transform: translateY(-3px); } }
+.lk-field[data-still] .lk-field__error { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lk-field__error { animation: none; } }
+.lk-field__count {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: var(--lk-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.lk-field__count[data-over] { color: var(--lk-red); font-weight: 600; }
+
+/* Group variant (radio and checkbox groups). */
+.lk-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 8px; font-family: var(--lk-font); color: var(--lk-text); }
+.lk-fieldset > legend { padding: 0; margin-bottom: 2px; float: left; width: 100%; font-size: 13px; font-weight: 600; line-height: 1.35; }
+.lk-fieldset > legend + * { clear: both; }
+}

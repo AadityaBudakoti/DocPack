@@ -84,6 +84,7 @@ def _out_password() -> str:
 
 def _options(ns) -> dict:
     return {
+        "ocr": ns.ocr,
         "compress": not ns.no_compress,
         "scrub": {"info": not ns.keep_info, "attachments": ns.remove_attachments, "scripts": not ns.keep_scripts},
         "lock": {"password": _out_password()} if ns.lock else None,
@@ -127,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--password", help="password for locked PDFs")
     for p in (m, sp, c):
         p.add_argument("--include-signed", action="store_true", help="allow changing digitally signed PDFs (removes the signature)")
+        p.add_argument("--ocr", action="store_true", help="recognize English and Hindi on scanned pages")
         p.add_argument("--no-compress", action="store_true", help="don't make the file smaller")
         p.add_argument("--keep-info", action="store_true", help="keep author, software, dates and other hidden info")
         p.add_argument("--remove-attachments", action="store_true", help="remove embedded attachments")

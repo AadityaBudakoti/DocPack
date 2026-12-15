@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { motion } from "motion/react";
-import type { Tone } from "@lib/core";
+import type { Tone } from "@aadi-ui/core";
 import { useReducedMotion } from "../provider";
 import { useControllableState, useFormReset } from "../hooks";
 import { cx } from "../utils";
@@ -8,14 +8,19 @@ import "./checkbox.css";
 
 export interface CheckboxProps
   extends Omit<ComponentPropsWithoutRef<"input">, "type" | "checked" | "defaultChecked" | "children" | "size"> {
+  /** Whether it is on (controlled). */
   checked?: boolean;
+  /** Initial checked state when uncontrolled. */
   defaultChecked?: boolean;
+  /** Called with the new checked state. */
   onCheckedChange?: (checked: boolean) => void;
   /** Shows a dash: "some but not all" (e.g. a select-all box). Clicking it checks everything. */
   indeterminate?: boolean;
+  /** Visible label. */
   children?: ReactNode;
   /** Secondary line under the label. */
   description?: ReactNode;
+  /** Colour when checked. Default "blue". */
   tone?: Tone;
 }
 

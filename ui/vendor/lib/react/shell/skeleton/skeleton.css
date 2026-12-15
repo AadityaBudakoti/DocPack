@@ -1,0 +1,25 @@
+@layer lk {
+.lk-skel {
+  --lk-skel-base: color-mix(in srgb, var(--lk-text) 8%, transparent);
+  --lk-skel-hi: color-mix(in srgb, var(--lk-text) 3%, transparent);
+  display: block;
+  flex: none;
+  max-width: 100%;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--lk-skel-base) 0%, var(--lk-skel-base) 35%, var(--lk-skel-hi) 50%, var(--lk-skel-base) 65%, var(--lk-skel-base) 100%) 0 0 / 300% 100%;
+  animation: lk-shimmer 1.6s ease-in-out infinite;
+}
+.lk-skel[data-shape="text"] { height: 0.72em; border-radius: 4px; width: 100%; }
+.lk-skel[data-shape="circle"] { border-radius: 50%; }
+.lk-skel[data-still] { animation: none; background: var(--lk-skel-base); }
+/* The shimmer runs from the reading start edge. */
+@keyframes lk-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+[dir="rtl"] .lk-skel { animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) { .lk-skel { animation: none; background: var(--lk-skel-base); } }
+.lk-skel-text { display: grid; width: 100%; }
+.lk-skel-card { display: grid; overflow: hidden; border-radius: var(--lk-radius-lg); background: var(--lk-surface); box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--lk-text) 14%, transparent); }
+.lk-skel-card__body { display: grid; gap: 10px; padding: 16px 20px 20px; }
+.lk-skel-card__who { display: flex; align-items: center; gap: 10px; }
+.lk-skel-group { min-width: 0; }
+@media (forced-colors: active) { .lk-skel { background: GrayText; } }
+}

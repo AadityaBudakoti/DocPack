@@ -100,7 +100,7 @@
   --lk-glass-bg: color-mix(in srgb, var(--lk-glass-bg-solid) 88%, transparent);
 }
 
-.lk-button:disabled { opacity: 0.38; cursor: default; }
+.lk-button:disabled { opacity: var(--lk-disabled-opacity); cursor: default; }
 .lk-button[data-loading] { cursor: progress; }
 
 .lk-button__content {

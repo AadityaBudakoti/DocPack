@@ -10,6 +10,8 @@ DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github
 
 ## What it does
 
+- **Make scans searchable.** Select “Make scans searchable” or add `--ocr` to clean, merge or split. English and Hindi recognition runs locally using Tesseract and the bundled [language data](https://github.com/tesseract-ocr/tessdata_fast). Pages with selectable text are skipped. Check names and numbers against the scan before relying on copied text.
+
 - **Merge** PDFs and images (JPEG, PNG, TIFF, BMP, GIF, WebP, and HEIC with `pillow-heif`) into one PDF, in any order.
 - **Reorder, rotate, delete and extract** pages on a drag-and-drop page grid, with undo and redo.
 - **Split** by page ranges (`1-3, 5, 8-end`), every N pages, one file per page, or one file per top-level bookmark.
@@ -37,7 +39,7 @@ DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github
    ```
    git clone https://github.com/AadityaBudakoti/DocPack.git
    ```
-3. Double-click **`docpack.bat`**. The first run sets up a private `.venv` and installs three packages (pikepdf, pypdfium2 and Pillow), so it needs the internet once. After that it runs fully offline. Your browser then opens the workbench.
+3. Double-click **`docpack.bat`**. The first run sets up a private `.venv` and installs the Python dependencies, including the OCR engine, so it needs the internet once. After that it runs fully offline. Your browser then opens the workbench.
 
 Command line (any OS, after `pip install -r requirements.txt`):
 
@@ -55,7 +57,7 @@ See **[GUIDE.md](GUIDE.md)** for the full workflow, what DocPack refuses and why
 
 - Lossy compression, such as re-compressing JPEG photos (Phase 4). Phase 2 is lossless only.
 - Print or copy restrictions. Most PDF readers ignore them, so DocPack doesn't pretend they protect anything.
-- OCR scanned pages (Phase 3).
+
 - Edit text, fill forms or sign documents. DocPack is a page tool, not an editor.
 - Merge XFA forms or PDF portfolios. These are refused with an explanation.
 - Keep a digital signature valid after changing the file. That is impossible by design, so signed PDFs are skipped unless you choose *Include anyway*.

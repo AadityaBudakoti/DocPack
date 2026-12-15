@@ -1,0 +1,67 @@
+@layer lk {
+.lk-progress { --_h: 6px; display: grid; gap: 6px; min-width: 0; font-family: var(--lk-font); color: var(--lk-text); }
+.lk-progress[data-size="sm"] { --_h: 4px; }
+.lk-progress[data-size="lg"] { --_h: 10px; }
+.lk-progress__top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.lk-progress__label { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-progress__value { color: var(--lk-text-secondary); font-variant-numeric: tabular-nums; flex: none; }
+.lk-progress__track {
+  position: relative;
+  height: var(--_h);
+  border-radius: var(--lk-radius-pill);
+  background: color-mix(in srgb, var(--lk-text) 10%, transparent);
+  overflow: hidden;
+}
+.lk-progress__fill, .lk-progress__buffer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[dir="rtl"] .lk-progress__fill, [dir="rtl"] .lk-progress__buffer { transform-origin: right center; }
+.lk-progress__fill { background: var(--lk-tone-fill); }
+.lk-progress__buffer { background: color-mix(in srgb, var(--lk-tone-fill) 28%, transparent); }
+.lk-progress__track[data-indeterminate] .lk-progress__fill { inset-inline-end: auto; width: 36%; animation: lk-indet 1.3s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes lk-indet { from { transform: translateX(-100%); } to { transform: translateX(280%); } }
+[dir="rtl"] .lk-progress__track[data-indeterminate] .lk-progress__fill { animation-name: lk-indet-rtl; }
+@keyframes lk-indet-rtl { from { transform: translateX(100%); } to { transform: translateX(-280%); } }
+/* Reduce Motion: no sliding; a gentle pulse still says "working". */
+.lk-progress__track[data-indeterminate][data-still] .lk-progress__fill { width: 100%; transform: none; animation: lk-pulse 1.6s ease-in-out infinite; }
+.lk-progress__track[data-still] .lk-progress__fill { transition: none; }
+@keyframes lk-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) {
+  .lk-progress__fill, .lk-progress__buffer { transition: none; }
+  .lk-progress__track[data-indeterminate] .lk-progress__fill { width: 100%; transform: none; animation: lk-pulse 1.6s ease-in-out infinite; }
+}
+
+.lk-ring { display: inline-grid; justify-items: center; gap: 6px; font-family: var(--lk-font); color: var(--lk-text); }
+.lk-ring__dial { position: relative; display: grid; place-items: center; }
+.lk-ring__dial svg { position: absolute; inset: 0; overflow: visible; }
+.lk-ring__track { fill: none; stroke: color-mix(in srgb, var(--lk-tone-fill) 18%, transparent); }
+.lk-ring__fill { fill: none; stroke: var(--lk-tone-fill); transition: stroke-dashoffset 480ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.lk-ring__dial[data-indeterminate] svg { animation: lk-rot 1s linear infinite; }
+.lk-ring__dial[data-still] .lk-ring__fill { transition: none; }
+.lk-ring__dial[data-indeterminate][data-still] svg { animation: lk-pulse 1.6s ease-in-out infinite; }
+@keyframes lk-rot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .lk-ring__fill { transition: none; }
+  .lk-ring__dial[data-indeterminate] svg { animation: lk-pulse 1.6s ease-in-out infinite; }
+}
+.lk-ring__center { position: relative; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+.lk-ring__label { font-size: 13px; color: var(--lk-text-secondary); text-align: center; max-width: 16ch; }
+
+.lk-segprog { --_h: 6px; display: grid; gap: 6px; min-width: 0; font-family: var(--lk-font); }
+.lk-segprog[data-size="sm"] { --_h: 4px; }
+.lk-segprog[data-size="lg"] { --_h: 8px; }
+.lk-segprog__bar { display: flex; gap: 4px; }
+.lk-segprog__seg { flex: 1; height: var(--_h); border-radius: var(--lk-radius-pill); background: color-mix(in srgb, var(--lk-text) 12%, transparent); transition: background-color 240ms ease; }
+.lk-segprog__seg[data-state="done"] { background: var(--lk-tone-fill); }
+.lk-segprog__seg[data-state="current"] { background: color-mix(in srgb, var(--lk-tone-fill) 38%, transparent); }
+.lk-segprog__text { font-size: 13px; color: var(--lk-text-secondary); }
+@media (forced-colors: active) {
+  .lk-progress__track, .lk-segprog__seg { border: 1px solid CanvasText; }
+  .lk-progress__fill, .lk-segprog__seg[data-state="done"] { background: Highlight; }
+  .lk-ring__fill { stroke: Highlight; }
+}
+}

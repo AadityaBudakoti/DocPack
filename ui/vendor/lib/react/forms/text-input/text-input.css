@@ -1,0 +1,8 @@
+@layer lk {
+.lk-input { cursor: text; }
+.lk-input[data-disabled] { cursor: not-allowed; }
+/* Numbers line up when they change (amounts, codes). */
+.lk-input .lk-control__input[inputmode="numeric"],
+.lk-input .lk-control__input[inputmode="decimal"],
+.lk-input .lk-control__input[type="tel"] { font-variant-numeric: tabular-nums; }
+}

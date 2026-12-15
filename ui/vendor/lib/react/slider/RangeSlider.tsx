@@ -2,21 +2,34 @@ import { cx } from "../utils";
 import "./slider.css";
 
 export interface RangeSliderProps {
+  /** Lowest value of the track. */
   min: number;
+  /** Highest value of the track; the upper thumb at `max` reads "or more". */
   max: number;
+  /** Step between values; also the smallest gap the two thumbs keep. Default 1. */
   step?: number;
+  /** Selected range `[low, high]` (controlled). */
   value: [number, number];
-  onChange: (v: [number, number]) => void;
+  /** Called with the new `[low, high]` range while either thumb moves. */
+  onValueChange?: (v: [number, number]) => void;
+  /**
+   * Old name for `onValueChange`; still works.
+   * @deprecated Use `onValueChange`.
+   */
+  onChange?: (v: [number, number]) => void;
   /** Text for a value ("₹500"). */
   format?: (n: number) => string;
+  /** Name of the range ("Price"); the thumbs are read as "Minimum price" and "Maximum price". */
   label: string;
-  /** Accent for the selected span (defaults to the app accent). */
+  /** Any CSS colour for the selected span (defaults to the app accent). */
   accent?: string;
+  /** Extra class on the root element. */
   className?: string;
 }
 
 /** Two-thumb range: two native sliders on one track (each keyboard- and screen-reader-operable). */
-export function RangeSlider({ min, max, step = 1, value, onChange, format = String, label, accent, className }: RangeSliderProps) {
+export function RangeSlider({ min, max, step = 1, value, onValueChange, onChange: onChangeOld, format = String, label, accent, className }: RangeSliderProps) {
+  const onChange = (v: [number, number]) => (onValueChange ?? onChangeOld)?.(v);
   const [a, b] = value;
   const pa = ((a - min) / (max - min)) * 100;
   const pb = ((b - min) / (max - min)) * 100;

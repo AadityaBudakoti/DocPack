@@ -71,7 +71,7 @@
   touch-action: none;
 }
 .lk-dialog__handle:active { cursor: grabbing; }
-.lk-dialog__handle > span { width: 36px; height: 5px; border-radius: 3px; background: var(--lk-fill-hover); }
+.lk-dialog__handle > span { width: 36px; height: 5px; border-radius: var(--lk-radius-2xs); background: var(--lk-fill-hover); }
 .lk-dialog[data-variant="sheet"] .lk-dialog__header { padding-top: 4px; }
 @media (max-width: 520px) {
   .lk-dialog[data-variant="sheet"] .lk-dialog__footer > * { flex: 1; }

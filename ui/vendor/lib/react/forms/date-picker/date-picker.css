@@ -1,0 +1,48 @@
+@layer lk {
+.lk-datepicker { display: grid; gap: 6px; min-width: 0; font-family: var(--lk-font); }
+.lk-datefield { cursor: text; }
+.lk-datefield .lk-control__input { font-variant-numeric: tabular-nums; }
+.lk-datepicker__error { margin: 0; font-size: 12.5px; line-height: 1.4; font-weight: 500; color: var(--lk-red); }
+.lk-datepop { padding: 12px; border-radius: 16px; max-width: calc(100vw - 20px); box-sizing: border-box; }
+.lk-datepop[data-still][data-state] { animation: none; }
+.lk-datepop__link {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lk-blue);
+  font: 500 14px var(--lk-font);
+  cursor: default;
+}
+@media (hover: hover) { .lk-datepop__link:not(:disabled):hover { background: var(--lk-fill); } }
+.lk-datepop__link:disabled { color: var(--lk-text-tertiary); }
+.lk-datepop__link:focus-visible { outline: 2px solid var(--lk-accent); outline-offset: 0; }
+.lk-rangefield__n { flex: none; font-size: 12px; color: var(--lk-text-secondary); font-variant-numeric: tabular-nums; }
+.lk-rangepop { display: flex; gap: 12px; align-items: flex-start; }
+.lk-rangepop__presets { display: grid; gap: 2px; min-width: 132px; padding-inline-end: 12px; border-inline-end: 1px solid var(--lk-fill); }
+.lk-rangepop__preset {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lk-text);
+  font: 14px var(--lk-font);
+  text-align: start;
+  white-space: nowrap;
+  cursor: default;
+}
+@media (hover: hover) { .lk-rangepop__preset:hover { background: var(--lk-fill); } }
+.lk-rangepop__preset[aria-pressed="true"] { background: var(--lk-tone-tint); color: var(--lk-tone-on-tint); font-weight: 600; }
+.lk-rangepop__preset:focus-visible { outline: 2px solid var(--lk-accent); outline-offset: 0; }
+.lk-rangepop__hint { font-size: 12.5px; color: var(--lk-text-secondary); min-width: 0; flex: 1; }
+@media (max-width: 640px) {
+  .lk-rangepop { flex-direction: column; }
+  .lk-rangepop__presets { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding: 0 0 10px; border-inline-end: 0; border-bottom: 1px solid var(--lk-fill); scrollbar-width: none; }
+  .lk-rangepop__preset { flex: none; background: var(--lk-fill); border-radius: 999px; }
+}
+@media (pointer: coarse) {
+  .lk-datepop__link, .lk-rangepop__preset { height: 44px; }
+}
+}

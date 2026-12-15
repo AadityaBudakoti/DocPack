@@ -1,4 +1,4 @@
-import "@lib/core/styles.css";
+import "@aadi-ui/core/styles.css";
 
 export { LibProvider, useMedia, useReducedMotion, useWebGL } from "./provider";
 export type { LibProviderProps, ReducedMotionSetting, WebGLSetting } from "./provider";
@@ -7,7 +7,7 @@ export { Button, ToggleButton } from "./button/Button";
 export type { ButtonProps, ButtonVariant, ButtonSize, ToggleButtonProps } from "./button/Button";
 export { useMagnetic } from "./magnetic";
 export type { MagneticOptions } from "./magnetic";
-export { useControllableState, useIsoLayoutEffect } from "./hooks";
+export { useControllableState, useIsoLayoutEffect, useNow, inertAttr } from "./hooks";
 export { cx } from "./utils";
 export { Tabs, TabList, Tab, TabPanel } from "./tabs/Tabs";
 export type { TabsProps, TabListProps, TabProps, TabPanelProps } from "./tabs/Tabs";
@@ -32,7 +32,13 @@ export type { StatCardProps } from "./stat/StatCard";
 export { Sparkline } from "./stat/Sparkline";
 export type { SparklineProps } from "./stat/Sparkline";
 export { BarChart } from "./charts/BarChart";
-export type { BarChartProps, BarDatum } from "./charts/BarChart";
+export type { BarChartProps, BarDatum, BarSeries } from "./charts/BarChart";
+export { DonutChart } from "./charts/DonutChart";
+export type { DonutChartProps, DonutDatum } from "./charts/DonutChart";
+export { Treemap, squarify } from "./charts/Treemap";
+export type { TreemapProps, TreemapNode, TreemapCategory } from "./charts/Treemap";
+export { AnimatedNumber } from "./motion/AnimatedNumber";
+export type { AnimatedNumberProps } from "./motion/AnimatedNumber";
 export { niceTicks, monotonePath } from "./charts/scale";
 export { Kbd, formatShortcut, speakShortcut, useIsApple } from "./primitives/shortcut";
 export { DropdownMenu, ContextMenu, MenuBar, renderEntries } from "./primitives/Menu";
@@ -51,3 +57,13 @@ export type { BottomSheetProps } from "./sheet/BottomSheet";
 export { Reveal, Stagger } from "./motion/Reveal";
 export type { RevealProps, StaggerProps } from "./motion/Reveal";
 export { useViewTransition, useScrollSpy } from "./motion/transitions";
+// Props types added in 2.3 so every component has an exported XxxProps.
+export type { WebGLGateProps } from "./WebGLGate";
+export type { KbdProps } from "./primitives/shortcut";
+export type { AnchoredPopoverProps } from "./primitives/Popover";
+export type { TooltipProps, TooltipProviderProps } from "./primitives/Tooltip";
+export type { ToolbarGroupProps } from "./primitives/Toolbar";
+// Batch 2.1 (forms), 2.2 (app shell and data), 2.4 (motion and effects)
+export * from "./forms";
+export * from "./shell";
+export * from "./effects";

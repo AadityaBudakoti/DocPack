@@ -1,0 +1,6 @@
+@layer lk {
+.lk-ticker {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+}

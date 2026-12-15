@@ -25,6 +25,16 @@ export function subscribeMedia(query: string, cb: (matches: boolean) => void): (
   return () => mql.removeListener(handler);
 }
 
+/**
+ * True when motion should be minimised right now, for imperative code outside React
+ * (scrolling, fly-to animations, haptics): the OS setting, or `data-lk-motion="reduce"`
+ * on <html> (set it to mirror an in-app setting). Inside components use `useReducedMotion()`.
+ */
+export function prefersReducedMotion(): boolean {
+  if (!isBrowser()) return false;
+  return document.documentElement.dataset.lkMotion === "reduce" || matchMediaSafe("(prefers-reduced-motion: reduce)");
+}
+
 export const MEDIA = {
   reducedMotion: "(prefers-reduced-motion: reduce)",
   reducedTransparency: "(prefers-reduced-transparency: reduce)",

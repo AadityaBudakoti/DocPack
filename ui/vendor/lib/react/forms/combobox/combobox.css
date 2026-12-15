@@ -1,0 +1,6 @@
+@layer lk {
+.lk-combo { cursor: text; }
+.lk-combo__toggle > svg { transition: transform 160ms ease; }
+.lk-combo__toggle[aria-expanded="true"] > svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .lk-combo__toggle > svg { transition: none; } }
+}

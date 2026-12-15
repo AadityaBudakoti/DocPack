@@ -1,0 +1,78 @@
+@layer lk {
+.lk-marquee {
+  --lk-mq-sign: -1;
+  position: relative;
+  overflow: hidden;
+  max-width: 100%;
+}
+[dir="rtl"] .lk-marquee:not([data-vertical]) { --lk-mq-sign: 1; }
+.lk-marquee[data-reverse] { --lk-mq-sign: 1; }
+[dir="rtl"] .lk-marquee[data-reverse]:not([data-vertical]) { --lk-mq-sign: -1; }
+.lk-marquee[data-fade] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+}
+.lk-marquee[data-fade][data-vertical] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+}
+.lk-marquee__track {
+  display: flex;
+  gap: var(--lk-mq-gap, 24px);
+  width: max-content;
+}
+.lk-marquee[data-vertical] .lk-marquee__track {
+  flex-direction: column;
+  width: auto;
+}
+.lk-marquee__group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--lk-mq-gap, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  will-change: transform;
+  animation: lk-mq-x var(--lk-mq-dur, 30s) linear infinite;
+}
+.lk-marquee__group > * { flex: none; }
+.lk-marquee[data-vertical] .lk-marquee__group {
+  flex-direction: column;
+  align-items: stretch;
+  animation-name: lk-mq-y;
+}
+@keyframes lk-mq-x {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(var(--lk-mq-sign, -1) * (100% + var(--lk-mq-gap, 24px))), 0, 0); }
+}
+@keyframes lk-mq-y {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, calc(var(--lk-mq-sign, -1) * (100% + var(--lk-mq-gap, 24px))), 0); }
+}
+/* Pauses: hover (opt-out), focus inside, off-screen / hidden tab / paused prop. */
+.lk-marquee[data-hover-pause]:hover .lk-marquee__group,
+.lk-marquee:focus-within .lk-marquee__group,
+.lk-marquee[data-paused] .lk-marquee__group {
+  animation-play-state: paused;
+}
+/* Keyboard focus inside, or Reduce Motion: a still row you can scroll, so every item can be reached and seen. */
+.lk-marquee:has(:focus-visible),
+.lk-marquee[data-still] {
+  overflow: auto;
+  scrollbar-width: thin;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.lk-marquee:has(:focus-visible) .lk-marquee__group,
+.lk-marquee[data-still] .lk-marquee__group {
+  animation: none;
+  transform: none;
+}
+.lk-marquee:has(:focus-visible) .lk-marquee__group[aria-hidden] { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .lk-marquee { overflow: auto; -webkit-mask-image: none; mask-image: none; }
+  .lk-marquee__group { animation: none; }
+  .lk-marquee__group[aria-hidden] { display: none; }
+}
+}

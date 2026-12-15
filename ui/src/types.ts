@@ -78,6 +78,7 @@ export type LockOption = { same: true } | { password: string } | null;
 export interface ExportOptions {
   image_page: "a4" | "letter" | "image";
   bookmarks: boolean;
+  ocr?: boolean;
   compress: boolean;
   scrub: { info: boolean; attachments: boolean; scripts: boolean };
   lock: LockOption;

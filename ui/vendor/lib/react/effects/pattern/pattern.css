@@ -1,0 +1,22 @@
+@layer lk {
+.lk-pattern {
+  color: var(--lk-pattern-color, var(--lk-text));
+}
+.lk-pattern svg { display: block; }
+.lk-pattern__lines {
+  opacity: var(--lk-pattern-a, 0.1);
+}
+.lk-pattern__cell {
+  fill: currentColor;
+  opacity: 0;
+  animation: lk-cell var(--lk-cell-life, 6s) ease-in-out both;
+}
+@keyframes lk-cell {
+  0% { opacity: 0; }
+  30%, 60% { opacity: calc(var(--lk-pattern-a, 0.1) * 0.9); }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk-pattern__cell { display: none; }
+}
+}

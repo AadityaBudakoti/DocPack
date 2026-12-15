@@ -1,0 +1,55 @@
+@layer lk {
+.lk-rotating {
+  position: relative;
+  display: inline-block;
+}
+.lk-rotating__box {
+  display: inline-grid;
+  vertical-align: bottom;
+  /* Room for descenders and accents; the negative margin keeps the line box unchanged. */
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: inline-size var(--lk-rot-dur, 520ms) cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.lk-rotating__word {
+  grid-area: 1 / 1;
+  justify-self: start;
+  color: inherit;
+}
+.lk-rotating__word[data-phase="in"] {
+  animation: lk-rot-in var(--lk-rot-dur, 520ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.lk-rotating__word[data-phase="out"] {
+  animation: lk-rot-out var(--lk-rot-dur, 520ms) cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+@keyframes lk-rot-in {
+  from { opacity: 0; transform: translate3d(0, 70%, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes lk-rot-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, -70%, 0); }
+}
+.lk-rotating__measure {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  block-size: 0;
+  overflow: visible;
+}
+.lk-rotating__measure > span { display: block; }
+.lk-rotating[data-still] .lk-rotating__box { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lk-rotating__box { transition: none; }
+  .lk-rotating__word { animation: none !important; }
+  .lk-rotating__word[data-phase="out"] { display: none; }
+}
+}

@@ -5,6 +5,7 @@ import { cx } from "../utils";
 import "./motion.css";
 
 export interface RevealProps {
+  /** Content to reveal when it scrolls into view. */
   children: ReactNode;
   /** Element to render. Default div. */
   as?: ElementType;
@@ -22,8 +23,11 @@ export interface RevealProps {
   threshold?: number;
   /** Also animate when already on screen at mount (page changes, lists that just loaded). Default false. */
   appear?: boolean;
+  /** Extra class on the root element. */
   className?: string;
+  /** Inline styles for the root element. */
   style?: CSSProperties;
+  /** Id on the wrapper, e.g. for scroll-spy links. */
   id?: string;
 }
 
@@ -75,6 +79,7 @@ export function Reveal({ children, as: Tag = "div", y = 14, scale = false, delay
 }
 
 export interface StaggerProps {
+  /** Items revealed one after another. */
   children: ReactNode;
   /** Gap between each child's start, in ms. Default 50. Capped so long lists don't drag. */
   step?: number;

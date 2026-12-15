@@ -1,0 +1,20 @@
+@layer lk {
+.lk-sel { justify-content: flex-start; }
+.lk-sel__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-sel[data-placeholder] .lk-sel__value { color: var(--lk-text-secondary); }
+.lk-sel__chev { display: grid; place-items: center; flex: none; margin-inline-end: -3px; color: var(--lk-text-secondary); pointer-events: none; }
+.lk-sel__chev > svg { width: 15px; height: 15px; }
+.lk-sel[data-size="sm"] .lk-sel__chev > svg { width: 13px; height: 13px; }
+.lk-sel:active:not(:disabled) { background: color-mix(in srgb, var(--lk-ctl-bg) 94%, var(--lk-text)); }
+
+.lk-nselect { padding-inline-end: 0; }
+.lk-nselect__input { padding-inline-end: 30px; margin-inline-end: -26px; cursor: default; text-overflow: ellipsis; }
+.lk-nselect__input:invalid { color: var(--lk-text-secondary); }
+.lk-nselect__input option { color: var(--lk-text); background: var(--lk-surface); }
+.lk-nselect .lk-sel__chev { margin-inline-end: 9px; }
+
+/* List shown in a bottom sheet on phones. */
+.lk-listsheet .lk-listbox { padding: 0 0 8px; }
+.lk-listsheet .lk-option { min-height: 48px; font-size: 17px; }
+.lk-listsheet .lk-bsheet__body { padding-inline: 10px; }
+}

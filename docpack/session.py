@@ -321,7 +321,7 @@ class Session:
             if first.kind != "pdf" or pages != [{"src": first.id, "index": i, "rotate": 0} for i in range(n)]:
                 raise ExportError("Clean up works on one PDF with its pages unchanged. Use Merge to save your changes.")
             o = self.options(spec)
-            if not (o["compress"] or o["info"] or o["attachments"] or o["scripts"] or (spec.get("options") or {}).get("lock")):
+            if not (o["ocr"] or o["compress"] or o["info"] or o["attachments"] or o["scripts"] or (spec.get("options") or {}).get("lock")):
                 raise ExportError("Turn on at least one option to clean up.")
             return [OutputPlan(sanitize_name(_pdf(out_name or f"{stem}_clean.pdf")), pages, clean=True)]
         if mode == "merge":
@@ -402,7 +402,7 @@ class Session:
         raw = spec.get("options") or {}
         scrub = {**DEFAULT_OPTIONS["scrub"], **(raw.get("scrub") or {})}
         compress = bool(raw.get("compress", DEFAULT_OPTIONS["compress"]))
-        out = {"compress": compress, "reencode": compress, "info": bool(scrub["info"]),
+        out = {"ocr": bool(raw.get("ocr")), "compress": compress, "reencode": compress, "info": bool(scrub["info"]),
                "attachments": bool(scrub["attachments"]), "scripts": bool(scrub["scripts"]), "password": None}
         for k in ("image_page", "bookmarks"):  # Phase 1 page-building options pass through
             if k in raw:
@@ -459,7 +459,13 @@ class Session:
                 raise ExportError(f"{s.name} changed after you added it. Remove it and add it again.")
 
     def _run(self, job: Job, outputs: list[OutputPlan], folder: Path, options: dict[str, Any]) -> None:
-        self._remember_folder(folder)
+        try:
+            self._remember_folder(folder)
+        except OSError:
+            job.error = "Could not record the export folder. Check permissions and try again."
+            job.status = "failed"
+            job.stage = "done"
+            return
         taken: set[str] = set()
         for out in outputs:
             if job.cancel.is_set():
@@ -483,17 +489,17 @@ class Session:
                 fsync_file(raw)
                 raw_size = os.path.getsize(long_path(raw))
                 result["bytes_before"] = self._src(out.pages[0]["src"]).size if out.clean else raw_size
-                fopts = {k: options[k] for k in ("compress", "reencode", "info", "attachments", "scripts", "password")}
+                fopts = {k: options[k] for k in ("ocr", "compress", "reencode", "info", "attachments", "scripts", "password")}
                 checked_before = job.pages_checked
                 for attempt in (0, 1):
                     job.stage = "finishing"
-                    timeout = 120 + 0.5 * len(out.pages)
+                    timeout = 120 + (60 if fopts["ocr"] else 0.5) * len(out.pages)
                     fin = self.pool.run(finish.finish, str(raw), str(tmp), fopts, timeout=timeout)
-                    if fopts["compress"] and fin["bytes"] >= raw_size:
+                    if not fopts["ocr"] and fopts["compress"] and fin["bytes"] >= raw_size:
                         fopts = {**fopts, "compress": False, "reencode": False}
                         fin = self.pool.run(finish.finish, str(raw), str(tmp), fopts, timeout=timeout)
                         fin["notes"].append("Already compact — size unchanged.")
-                    elif fopts["compress"] and fin["bytes"] > raw_size * 0.99:
+                    elif not fopts["ocr"] and fopts["compress"] and fin["bytes"] > raw_size * 0.99:
                         fin["notes"].append("Already compact — size barely changed.")
                     plan["finish"] = fin
                     fsync_file(tmp)

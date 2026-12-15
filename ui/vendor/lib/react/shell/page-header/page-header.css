@@ -1,0 +1,30 @@
+@layer lk {
+.lk-pagehead {
+  --_title: 28px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding-block-end: 16px;
+  font-family: var(--lk-font);
+  color: var(--lk-text);
+}
+.lk-pagehead[data-size="sm"] { --_title: 22px; gap: 6px; }
+.lk-pagehead[data-size="lg"] { --_title: 34px; }
+.lk-pagehead[data-divider] { border-bottom: 0.5px solid color-mix(in srgb, var(--lk-text) 14%, transparent); }
+.lk-pagehead__row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; min-width: 0; }
+.lk-pagehead__text { flex: 1 1 320px; min-width: 0; }
+.lk-pagehead__titlerow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.lk-pagehead__title { margin: 0; font-size: var(--_title); font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; overflow-wrap: anywhere; min-width: 0; }
+.lk-pagehead__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--lk-text-secondary); }
+.lk-pagehead__desc { margin: 6px 0 0; max-width: 72ch; font-size: 15px; line-height: 1.45; color: var(--lk-text-secondary); }
+.lk-pagehead__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lk-pagehead__tabs { margin-top: 6px; min-width: 0; }
+
+.lk-secthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; min-width: 0; font-family: var(--lk-font); color: var(--lk-text); margin-block-end: 12px; }
+.lk-secthead__text { flex: 1 1 240px; min-width: 0; }
+.lk-secthead__title { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; overflow-wrap: anywhere; }
+.lk-secthead[data-size="sm"] .lk-secthead__title { font-size: 13px; font-weight: 600; color: var(--lk-text-secondary); }
+.lk-secthead[data-size="lg"] .lk-secthead__title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.lk-secthead__desc { margin: 2px 0 0; font-size: 14px; line-height: 1.4; color: var(--lk-text-secondary); }
+.lk-secthead__actions { display: flex; gap: 8px; align-items: center; }
+}

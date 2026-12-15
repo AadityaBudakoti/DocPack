@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, type PanInfo } from "motion/react";
-import { springs, type Tone } from "@lib/core";
+import { springs, type Tone } from "@aadi-ui/core";
 import { useReducedMotion } from "../provider";
 import "./toast.css";
 
@@ -56,6 +56,7 @@ const MAX = 5;
 let seq = 0;
 
 export interface ToastProviderProps {
+  /** Your app; call `useToast()` inside it. */
   children: ReactNode;
   /** How many toasts show stacked before the rest are dropped (oldest first). */
   max?: number;

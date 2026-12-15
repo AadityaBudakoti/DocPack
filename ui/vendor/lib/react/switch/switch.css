@@ -18,7 +18,7 @@
   height: 31px;
   padding: 2px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--lk-radius-pill);
   background: var(--lk-fill-hover);
   cursor: pointer;
   touch-action: manipulation;
@@ -32,7 +32,7 @@
   display: block;
   width: 27px;
   height: 27px;
-  border-radius: 999px;
+  border-radius: var(--lk-radius-pill);
   background: #fff;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
   transition: width 180ms ease;
@@ -40,7 +40,7 @@
 /* The thumb stretches while pressed, like the real thing. */
 .lk-switch__track:not(:disabled):active .lk-switch__thumb { width: 33px; }
 .lk-switch__label { cursor: pointer; user-select: none; }
-.lk-switch[data-disabled] { opacity: 0.4; }
+.lk-switch[data-disabled] { opacity: var(--lk-disabled-opacity); }
 .lk-switch[data-disabled] .lk-switch__track,
 .lk-switch[data-disabled] .lk-switch__label { cursor: default; }
 

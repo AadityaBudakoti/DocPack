@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { motion } from "motion/react";
-import type { Tone } from "@lib/core";
+import type { Tone } from "@aadi-ui/core";
 import { useReducedMotion } from "../provider";
 import { cx } from "../utils";
 import { monotonePath, useWidth } from "../charts/scale";
@@ -11,7 +11,9 @@ export interface SparklineProps {
   data: Array<number | null | undefined>;
   /** Labels for each point (dates…), shown by the scrubber. */
   labels?: string[];
+  /** Line colour. Default "blue". */
   tone?: Tone;
+  /** Height in px. Default 32. */
   height?: number;
   /** Soft gradient under the line. */
   area?: boolean;
@@ -19,8 +21,11 @@ export interface SparklineProps {
   interactive?: boolean;
   /** Spoken summary. Default: "Trend: 120 to 210, up 75%". */
   label?: string;
+  /** Formats values for the hover readout and screen readers. */
   formatValue?: (v: number) => string;
+  /** Extra class on the root element. */
   className?: string;
+  /** Inline styles for the root element. */
   style?: CSSProperties;
 }
 

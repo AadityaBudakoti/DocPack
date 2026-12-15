@@ -22,8 +22,14 @@ DEFAULTS = {"compress": True, "reencode": True, "info": True, "attachments": Fal
 def finish(raw_path: str, out_path: str, opts: dict[str, Any]) -> dict[str, Any]:
     o = {**DEFAULTS, **opts}
     notes: list[str] = []
-    stats: dict[str, int] = {"deduped": 0}
+    stats: dict[str, Any] = {"deduped": 0}
     with pikepdf.open(long_path(raw_path)) as pdf:
+        if o.get("ocr"):
+            from docpack.ocr import add_text
+            stats.update(add_text(pdf, long_path(raw_path)))
+            notes.append(f"Added searchable text to {stats['recognized']} page(s).")
+            if stats["empty"]:
+                notes.append(f"No text detected on {stats['empty']} page(s).")
         if o["compress"]:
             stats["deduped"] = dedupe_streams(pdf)
             if o["reencode"]:

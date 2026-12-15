@@ -1,0 +1,6 @@
+@layer lk {
+.lk-timefield { cursor: text; }
+.lk-timefield .lk-control__input { font-variant-numeric: tabular-nums; }
+.lk-timepop { min-width: max(var(--radix-popper-anchor-width, 160px), 160px); max-height: min(280px, var(--radix-popper-available-height, 280px)); }
+.lk-timepop .lk-option { font-variant-numeric: tabular-nums; }
+}

@@ -33,7 +33,7 @@
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--lk-radius-xs);
   background: var(--lk-fill);
   color: var(--lk-text-secondary);
   font: inherit;
@@ -59,14 +59,14 @@
   gap: 12px;
   min-height: 44px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: var(--lk-radius-md);
   font-size: 15px;
   cursor: pointer;
   user-select: none;
 }
 .lk-cmd__option[data-active] { background: var(--lk-tone-fill); color: var(--lk-tone-on-fill); }
 .lk-cmd__option[data-active] .lk-cmd__shortcut kbd { background: rgba(255, 255, 255, 0.2); color: inherit; }
-.lk-cmd__option[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.lk-cmd__option[aria-disabled="true"] { opacity: var(--lk-disabled-opacity); cursor: default; }
 .lk-cmd__icon { display: inline-flex; flex: none; }
 .lk-cmd__icon > svg { width: 18px; height: 18px; }
 .lk-cmd__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

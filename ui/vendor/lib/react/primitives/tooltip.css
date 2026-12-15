@@ -6,7 +6,7 @@
   gap: 8px;
   max-width: 260px;
   padding: 4px 8px;
-  border-radius: 7px;
+  border-radius: var(--lk-radius-xs);
   background: color-mix(in srgb, var(--lk-glass-bg-solid) 96%, transparent);
   box-shadow: 0 0 0 0.5px var(--lk-glass-stroke-outer), 0 4px 14px rgba(0, 0, 0, 0.14);
   color: var(--lk-text);

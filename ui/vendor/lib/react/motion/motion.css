@@ -48,3 +48,8 @@
   }
 }
 }
+
+/* AnimatedNumber */
+@layer lk {
+  .lk-anum { font-variant-numeric: tabular-nums; }
+}

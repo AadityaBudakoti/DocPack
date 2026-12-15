@@ -6,7 +6,7 @@
   --lk-glass-bg: color-mix(in srgb, var(--lk-glass-bg-solid) 82%, transparent);
   --lk-glass-blur: 30px;
   z-index: var(--lk-z-popover);
-  border-radius: 12px;
+  border-radius: var(--lk-radius-md);
   color: var(--lk-text);
   font-family: var(--lk-font);
   outline: none;
@@ -53,7 +53,7 @@
   gap: 6px;
   min-height: 26px;
   padding: 0 10px 0 4px;
-  border-radius: 6px;
+  border-radius: var(--lk-radius-xs);
   cursor: default;
   user-select: none;
   outline: none;
@@ -119,7 +119,7 @@
   height: 24px;
   padding: 0 9px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--lk-radius-xs);
   background: transparent;
   color: var(--lk-text);
   font: inherit;
@@ -129,7 +129,7 @@
 .lk-menubar__trigger:first-child { font-weight: 600; }
 .lk-menubar__trigger[data-highlighted],
 .lk-menubar__trigger[data-state="open"] { background: var(--lk-fill-hover); }
-.lk-menubar__trigger:focus-visible { outline: 3px solid var(--lk-focus); outline-offset: 0; }
+.lk-menubar__trigger:focus-visible { outline: var(--lk-focus-width) solid var(--lk-focus); outline-offset: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .lk-menu[data-state="open"],

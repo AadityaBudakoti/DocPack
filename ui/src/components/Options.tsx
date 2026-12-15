@@ -88,6 +88,9 @@ export function OptionsPanel() {
     <fieldset className="dp-options">
       <legend className="dp-field__label">Before saving</legend>
 
+      <Row hint="Recognize English and Hindi on scanned pages. Pages with selectable text are skipped.">
+        <Switch checked={s.ocr} onCheckedChange={s.setOcr}>Make scans searchable</Switch>
+      </Row>
       <Row hint="Lossless: nothing is blurred or re-compressed, and every page is still checked pixel for pixel.">
         <Switch checked={s.compress} onCheckedChange={s.setCompress}>
           Make smaller

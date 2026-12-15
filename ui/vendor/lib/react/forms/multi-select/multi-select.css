@@ -1,0 +1,61 @@
+@layer lk {
+.lk-multi {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 5px;
+  padding-block: 5px;
+  cursor: text;
+}
+.lk-multi__chips { display: contents; }
+.lk-multi__input { flex: 1 0 80px; min-height: calc(var(--lk-ctl-h) - 12px); }
+.lk-multi .lk-control__end { align-self: center; margin-inline-start: auto; }
+.lk-multi__count { font-size: 12px; color: var(--lk-text-secondary); font-variant-numeric: tabular-nums; padding-inline: 4px; }
+.lk-multi__count[data-full] { color: var(--lk-text); font-weight: 600; }
+.lk-multi__chev { margin-inline-end: 3px; }
+.lk-multi__reason { margin: 0; padding: 9px 12px 7px; font-size: 12.5px; line-height: 1.35; color: var(--lk-text-secondary); border-bottom: 1px solid var(--lk-fill); flex: none; }
+
+.lk-fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 26px;
+  padding-inline: 9px 1px;
+  border-radius: 7px;
+  background: var(--lk-tone-tint);
+  color: var(--lk-tone-on-tint);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  animation: lk-fchip-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+@keyframes lk-fchip-in { from { opacity: 0; transform: scale(0.85); } }
+@media (prefers-reduced-motion: reduce) { .lk-fchip { animation: none; } }
+[data-still] .lk-fchip { animation: none; }
+.lk-fchip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-fchip__x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: default;
+}
+.lk-fchip__x > svg { width: 13px; height: 13px; }
+@media (hover: hover) { .lk-fchip__x:hover { background: color-mix(in srgb, currentColor 14%, transparent); } }
+.lk-fchip__x:focus-visible { outline: 2px solid var(--lk-accent); outline-offset: 0; }
+.lk-control[data-size="sm"] .lk-fchip { min-height: 22px; font-size: 12px; }
+.lk-control[data-size="lg"] .lk-fchip { min-height: 32px; font-size: 15px; padding-inline-start: 11px; }
+.lk-control[data-disabled] .lk-fchip { background: var(--lk-fill); color: var(--lk-text-secondary); padding-inline-end: 9px; }
+@media (pointer: coarse) {
+  .lk-fchip { min-height: 32px; font-size: 15px; }
+  .lk-fchip__x { width: 28px; height: 28px; }
+}
+.lk-tags__error { margin: 6px 0 0; font: 500 12.5px var(--lk-font); color: var(--lk-red); }
+@media (forced-colors: active) { .lk-fchip { border: 1px solid CanvasText; } }
+}

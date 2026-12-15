@@ -1,0 +1,50 @@
+@layer lk {
+.lk-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--lk-beam-w, 1.5px);
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+  container-type: size;
+  /* Only the border ring shows. */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.lk-beam__spin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* Square and just big enough to cover the card's diagonal at any rotation
+     (w + h >= the diagonal), sized from the beam's own container units. */
+  width: calc(100cqw + 100cqh);
+  height: calc(100cqw + 100cqh);
+  margin-left: calc((100cqw + 100cqh) / -2);
+  margin-top: calc((100cqw + 100cqh) / -2);
+  opacity: var(--lk-beam-op, 0.85);
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 290deg, var(--lk-beam-to, var(--lk-purple)) 330deg, var(--lk-beam-from, var(--lk-accent)) 358deg, transparent 360deg);
+  will-change: transform;
+  animation: lk-beam-spin var(--lk-beam-dur, 7000ms) linear infinite;
+}
+.lk-beam[data-variant="glow"] .lk-beam__spin {
+  background: conic-gradient(from 0deg, transparent 0deg, var(--lk-beam-from, var(--lk-accent)) 60deg, transparent 130deg, transparent 180deg, var(--lk-beam-to, var(--lk-purple)) 240deg, transparent 310deg);
+}
+.lk-beam[data-reverse] .lk-beam__spin { animation-direction: reverse; }
+@keyframes lk-beam-spin {
+  to { transform: rotate(360deg); }
+}
+/* Still: a faint gradient border, no movement. */
+.lk-beam[data-still] .lk-beam__spin {
+  animation: none;
+  background: linear-gradient(135deg, var(--lk-beam-from, var(--lk-accent)), transparent 45%, transparent 55%, var(--lk-beam-to, var(--lk-purple)));
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk-beam__spin { animation: none; }
+}
+@media (forced-colors: active) {
+  .lk-beam { display: none; }
+}
+}

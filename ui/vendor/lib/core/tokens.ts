@@ -29,6 +29,8 @@ export const gradientPalettes = {
   dusk: ["#1a0f2e", "#5b2a86", "#d6457a", "#ff9e6d", "#ffe3b3"],
   sea: ["#04202c", "#0a6e8a", "#29b6c5", "#8fe3cf", "#e9fff9"],
   graphite: ["#0d0f12", "#2a2f38", "#4d5666", "#9aa3b2", "#e6e9ef"],
+  /** Media kit (7a): late-night reds and ambers. */
+  ember: ["#150a12", "#5c1435", "#c2305a", "#f06e5a", "#ffd0a6"],
 } as const;
 
 export type GradientPaletteName = keyof typeof gradientPalettes;

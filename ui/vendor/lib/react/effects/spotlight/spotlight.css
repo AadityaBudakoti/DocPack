@@ -1,0 +1,15 @@
+@layer lk {
+.lk-spotlight {
+  opacity: var(--lk-spot-a, 0.22);
+}
+.lk-spotlight__light {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--lk-spot-color, var(--lk-accent)), transparent);
+  opacity: 0.75;
+  will-change: transform;
+  transition: opacity 600ms ease;
+}
+}

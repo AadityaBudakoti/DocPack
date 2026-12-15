@@ -23,24 +23,24 @@
   appearance: none;
   cursor: pointer;
   touch-action: pan-y; /* horizontal drags adjust, vertical swipes still scroll the page */
-  border-radius: 999px;
+  border-radius: var(--lk-radius-pill);
 }
 .lk-slider__input.lk-focusable:focus-visible { outline-offset: 0; }
 
 /* Track + fill. The fill is a gradient stop, so it follows the thumb with no JS per frame. */
 .lk-slider__input::-webkit-slider-runnable-track {
   height: var(--_track);
-  border-radius: 999px;
+  border-radius: var(--lk-radius-pill);
   background: linear-gradient(to right, var(--_fill) var(--lk-slider-pct), var(--_rest) var(--lk-slider-pct));
 }
 .lk-slider__input::-moz-range-track {
   height: var(--_track);
-  border-radius: 999px;
+  border-radius: var(--lk-radius-pill);
   background: var(--_rest);
 }
 .lk-slider__input::-moz-range-progress {
   height: var(--_track);
-  border-radius: 999px;
+  border-radius: var(--lk-radius-pill);
   background: var(--_fill);
 }
 .lk-slider__input:dir(rtl)::-webkit-slider-runnable-track {
@@ -70,7 +70,7 @@
 .lk-slider__input:active::-webkit-slider-thumb { transform: scale(1.12); }
 .lk-slider__input:active::-moz-range-thumb { transform: scale(1.12); }
 
-.lk-slider[data-disabled] { opacity: 0.4; }
+.lk-slider[data-disabled] { opacity: var(--lk-disabled-opacity); }
 .lk-slider[data-disabled] .lk-slider__input { cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -92,6 +92,6 @@
 .lk-range__track input::-moz-range-thumb { pointer-events: auto; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0.5px 4px rgb(0 0 0 / 0.12), 0 6px 13px rgb(0 0 0 / 0.12); cursor: grab; }
 .lk-range__track input::-webkit-slider-runnable-track { background: none; }
 .lk-range__track input::-moz-range-track { background: none; }
-.lk-range__track input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--lk-focus); outline-offset: 2px; }
-.lk-range__track input:focus-visible::-moz-range-thumb { outline: 3px solid var(--lk-focus); outline-offset: 2px; }
+.lk-range__track input:focus-visible::-webkit-slider-thumb { outline: var(--lk-focus-width) solid var(--lk-focus); outline-offset: var(--lk-focus-offset); }
+.lk-range__track input:focus-visible::-moz-range-thumb { outline: var(--lk-focus-width) solid var(--lk-focus); outline-offset: var(--lk-focus-offset); }
 }
