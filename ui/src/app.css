@@ -573,3 +573,11 @@ code,
   .dp-badge, .dp-pill, .dp-note, .dp-error { border: 1px solid CanvasText; }
 }
 .dp-redact-bar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.dp-redact-bar input[type=search]{padding:8px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px}
+
+.dp-presets button, .dp-size-limit {
+  color: inherit; font: inherit; background: transparent; border: 1px solid currentColor;
+  padding: 5px 8px; border-radius: 8px;
+}
+.dp-presets button {cursor:pointer;font-size:12px}
+.dp-presets button[aria-pressed=true] {background:#255d55;color:white}
+.dp-size-limit {display:block; margin:8px 0; width:100%; box-sizing:border-box}

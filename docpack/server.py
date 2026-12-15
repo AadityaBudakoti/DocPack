@@ -212,6 +212,12 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                                                "folder": (spec.get("output") or {}).get("dir") or s.default_folder(first)})
                 elif path == "/api/export":
                     self._json(HTTPStatus.OK, {"job": s.start_export(body.get("spec") or {})})
+                elif path == "/api/approve":
+                    job = s.job
+                    if not job or not job.preview or body.get("token") != job.preview["token"]:
+                        raise ExportError("That preview has expired.")
+                    job.approved.set()
+                    self._json(HTTPStatus.OK, {"ok": True})
                 elif path == "/api/cancel":
                     s.cancel()
                     self._json(HTTPStatus.OK, {"ok": True})

@@ -137,8 +137,12 @@ class Job:
     started: float = field(default_factory=time.time)
     cancel: threading.Event = field(default_factory=threading.Event)
 
+    preview: dict[str, Any] | None = None
+    approved: threading.Event = field(default_factory=threading.Event)
+
     def public(self) -> dict[str, Any]:
         return {
+            "preview": self.preview,
             "id": self.id,
             "status": self.status,
             "stage": self.stage,
@@ -326,7 +330,7 @@ class Session:
             if first.kind != "pdf" or pages != [{"src": first.id, "index": i, "rotate": 0} for i in range(n)]:
                 raise ExportError("Clean up works on one PDF with its pages unchanged. Use Merge to save your changes.")
             o = self.options(spec)
-            if not (marks or o["ocr"] or o["compress"] or o["info"] or o["attachments"] or o["scripts"] or (spec.get("options") or {}).get("lock")):
+            if not (marks or o["limit"] or o["ocr"] or o["compress"] or o["info"] or o["attachments"] or o["scripts"] or (spec.get("options") or {}).get("lock")):
                 raise ExportError("Turn on at least one option to clean up.")
             return [OutputPlan(sanitize_name(_pdf(out_name or f"{stem}_clean.pdf")), pages, clean=True)]
         if mode == "merge":
@@ -412,6 +416,11 @@ class Session:
         for k in ("image_page", "bookmarks"):  # Phase 1 page-building options pass through
             if k in raw:
                 out[k] = raw[k]
+        target = int(raw.get("target_kb") or 0)
+        if target < 0 or target > 1000000:
+            raise ExportError("Choose a limit between 1 and 1,000,000 KB.")
+        out["limit"] = target * 1000
+        out["review"] = raw.get("review", "refuse")
         out["marks"] = raw.get("marks", {})
         return out
 
@@ -528,6 +537,41 @@ class Session:
                         notes.append("Some images couldn't be re-packed safely, so they were left as they were.")
                         continue
                     break
+                if not problems and options["limit"] and fin["bytes"] > options["limit"]:
+                    if options["review"] not in ("preview", "allow"):
+                        raise ExportError("Lossless export exceeds the limit. Use --allow-lossy to flatten pages and reduce quality.")
+                    job.stage = "finishing"
+                    fopts.update(reencode=False, info=True, scripts=True, attachments=True)
+                    for dpi, quality in [(200, 90), (160, 80), (125, 68), (96, 55), (72, 40)]:
+                        if job.cancel.is_set():
+                            raise ExportError("Cancelled.")
+                        checks = self.pool.run(visual.build, str(raw), str(rebuilt), options["marks"], dpi, quality, timeout=1800)
+                        fin = self.pool.run(finish.finish, str(rebuilt), str(tmp), fopts, timeout=timeout)
+                        if fin["bytes"] <= options["limit"]:
+                            break
+                    else:
+                        raise ExportError("This file still exceeds the limit at the lowest quality. Try a larger limit or split the PDF.")
+                    plan.update(rebuilt=checks, jpeg=True, expected_widgets=0, finish=fin)
+                    job.pages_checked = checked_before
+                    job.stage = "checking"
+                    fsync_file(tmp)
+                    problems = self._check(job, tmp, plan, sources, out, pw)
+                    notes.append(f"Flattened pages at up to {dpi} dpi, JPEG quality {quality}.")
+                    if not problems and options["review"] == "preview":
+                        import base64
+                        sample = self.pool.run(render.thumbnail, str(tmp), "pdf", pw, 0, 1100)
+                        job.approved.clear()
+                        job.preview = {"token": secrets.token_hex(12), "bytes": fin["bytes"],
+                                       "image": base64.b64encode(sample["png"]).decode("ascii")}
+                        try:
+                            deadline = time.monotonic() + 600
+                            while not job.approved.wait(.2):
+                                if job.cancel.is_set() or time.monotonic() > deadline:
+                                    raise ExportError("Preview cancelled or expired.")
+                        finally:
+                            job.preview = None
+                if job.cancel.is_set():
+                    raise ExportError("Cancelled.")
                 result["notes"] = notes + fin["notes"]
                 if problems:
                     result["problems"] = problems[:10]

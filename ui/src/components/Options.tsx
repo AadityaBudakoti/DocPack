@@ -93,6 +93,18 @@ export function OptionsPanel() {
       <Row hint="Recognize English and Hindi on scanned pages. Pages with selectable text are skipped.">
         <Switch checked={s.ocr} onCheckedChange={s.setOcr}>Make scans searchable</Switch>
       </Row>
+      <Row hint="Applies to each output. If the limit requires lower quality, you’ll see a preview before saving.">
+        <label>File size limit (KB)
+          <input className="dp-size-limit" type="number" min="1" max="1000000" placeholder="No limit"
+            value={s.target || ""} onChange={e => s.setTarget(Math.max(0, Math.trunc(Number(e.target.value))))}/>
+        </label>
+        <div className="dp-redact-bar dp-presets">
+          {[100,200,500,1000,2000,5000,10000,0].map(k =>
+            <button type="button" key={k} aria-pressed={s.target===k} onClick={() => s.setTarget(k)}>
+              {k >= 1000 ? k/1000 + " MB" : k ? k + " KB" : "Off"}
+            </button>)}
+        </div>
+      </Row>
       <Row hint="Lossless: nothing is blurred or re-compressed, and every page is still checked pixel for pixel.">
         <Switch checked={s.compress} onCheckedChange={s.setCompress}>
           Make smaller

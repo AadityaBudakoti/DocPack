@@ -50,6 +50,7 @@ export interface OutputResult {
 }
 
 export interface Job {
+  preview?: { token: string; bytes: number; image: string } | null;
   id: string;
   status: "running" | "done" | "failed" | "cancelled";
   stage: "starting" | "building" | "finishing" | "checking" | "saving" | "done";
@@ -79,6 +80,8 @@ export interface ExportOptions {
   image_page: "a4" | "letter" | "image";
   bookmarks: boolean;
   marks?: Record<string, number[][]>;
+  target_kb?: number;
+  review?: "preview";
   ocr?: boolean;
   compress: boolean;
   scrub: { info: boolean; attachments: boolean; scripts: boolean };

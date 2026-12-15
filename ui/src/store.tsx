@@ -104,6 +104,8 @@ export interface Store {
   // Phase 2 "Before saving"
   marks: Record<string, number[][]>;
   setMarks: (value: Record<string, number[][]>) => void;
+  target: number;
+  setTarget: (kb: number) => void;
   ocr: boolean;
   setOcr: (enabled: boolean) => void;
   compress: boolean;
@@ -171,6 +173,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
   const [imagePage, setImagePage] = useState<"a4" | "letter" | "image">("a4");
   const [bookmarks, setBookmarks] = useState(true);
   const [marks, setMarks] = useState<Record<string, number[][]>>({});
+  const [target, setTarget] = useState(0);
   const [ocr, setOcr] = useState(false);
   const [compress, setCompress] = useState(true);
   const [scrubInfo, setScrubInfo] = useState(true);
@@ -441,6 +444,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
         options: {
           image_page: imagePage,
           bookmarks,
+          target_kb: target, review: "preview",
           marks, ocr,
           compress,
           scrub: { info: scrubInfo, attachments: scrubAttachments, scripts: scrubScripts },
@@ -450,7 +454,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
       if (mode === "split") spec.split = { by: splitBy, ranges, per_range: perRange, every, front_matter: true };
       return spec;
     },
-    [bookmarks, marks, ocr, compress, every, imagePage, includeSigned, lockOn, lockPw, lockSame, mode, outDir, outName, pages, perRange, ranges, scrubAttachments, scrubInfo, scrubScripts, sharedLockSource, splitBy],
+    [bookmarks, target, marks, ocr, compress, every, imagePage, includeSigned, lockOn, lockPw, lockSame, mode, outDir, outName, pages, perRange, ranges, scrubAttachments, scrubInfo, scrubScripts, sharedLockSource, splitBy],
   );
 
   const poll = useRef<number | null>(null);
@@ -535,7 +539,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
       bookmarks,
       setBookmarks,
       compress,
-      marks, setMarks, ocr, setOcr,
+      target, setTarget, marks, setMarks, ocr, setOcr,
       setCompress,
       scrubInfo,
       setScrubInfo,
@@ -573,7 +577,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
         }
       },
     }),
-    [api, sources, sourceOrder, pages, hist.past.length, hist.future.length, selection, select, addViaPicker, addDropped, adding, unlock, includeSigned, setSignedChoice, removeSource, clearAll, rotate, removePages, movePages, blank, thumb, blankKeys, mode, splitBy, ranges, perRange, every, outName, outDir, pickOutDir, imagePage, bookmarks, marks, ocr, compress, scrubInfo, scrubAttachments, scrubScripts, lockOn, lockSame, lockPw, lockPw2, sharedLockSource, lockedSources, lockProblem, cleanable, setMode, buildSpec, job, startExport, downloads, stopped],
+    [api, sources, sourceOrder, pages, hist.past.length, hist.future.length, selection, select, addViaPicker, addDropped, adding, unlock, includeSigned, setSignedChoice, removeSource, clearAll, rotate, removePages, movePages, blank, thumb, blankKeys, mode, splitBy, ranges, perRange, every, outName, outDir, pickOutDir, imagePage, bookmarks, target, marks, ocr, compress, scrubInfo, scrubAttachments, scrubScripts, lockOn, lockSame, lockPw, lockPw2, sharedLockSource, lockedSources, lockProblem, cleanable, setMode, buildSpec, job, startExport, downloads, stopped],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

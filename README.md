@@ -23,6 +23,12 @@ DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github
 - **Lock with a password** using AES-256. When a locked file goes in, the copy is locked with the same password unless you change it.
 - **Clean up** a single PDF in one click: same pages, smaller, without hidden info, and locked if you choose.
 
+### Fit an upload limit
+
+Choose a preset or enter a custom limit in KB (1 KB = 1,000 bytes). Each output is measured after encryption and OCR. If lossless compression is insufficient, review the first page before saving a flattened JPEG copy. All pages become images and existing text, forms, bookmarks, attachments and links are removed. Enable OCR to add searchable text. If the file is still too large, no oversized copy is saved.
+
+Use `--target-kb 500` on the command line. Add `--allow-lossy` to authorize flattening without a preview.
+
 ### Redact a copy
 
 Open one PDF, choose **Clean up → Redact**, and draw over the details you want to remove. Use Find text for a specific phrase or leave the search blank to suggest ID numbers, email addresses and phone numbers on the current page. Review the results yourself. Scans can be misread and a value may appear in several places.
@@ -63,7 +69,7 @@ See **[GUIDE.md](GUIDE.md)** for the full workflow, what DocPack refuses and why
 
 ## What it can't do (yet)
 
-- Lossy compression, such as re-compressing JPEG photos (Phase 4). Phase 2 is lossless only.
+
 - Print or copy restrictions. Most PDF readers ignore them, so DocPack doesn't pretend they protect anything.
 
 - Edit text, fill forms or sign documents. DocPack is a page tool, not an editor.

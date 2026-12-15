@@ -6,6 +6,7 @@ import type { Job, Mode, OutputResult, PlanPreview, RangeCheck, SplitBy } from "
 import { formatBytes, formatCount, plural, splitPath } from "../format";
 import { Badge, Meter } from "./ui";
 import { IconBroom, IconCheck, IconFolder, IconLock, IconMerge, IconReveal, IconSplit, IconVerified, IconWarning } from "./icons";
+import { post } from "../api";
 import { OptionsPanel } from "./Options";
 
 function useDebounced<T>(value: T, ms: number): T {
@@ -315,6 +316,14 @@ export function JobDialog() {
     >
       {running ? (
         <div className="dp-job">
+          {j.preview && <section>
+            <h3>Review the compressed copy · {formatBytes(j.preview.bytes)}</h3>
+            <p>Page 1 is shown below. All pages will be flattened. Links, forms, attachments and existing text layers will be removed. Check that the text is legible.</p>
+            <div style={{maxHeight:"38vh",overflow:"auto"}}>
+              <img alt="Compressed first page" src={"data:image/png;base64," + j.preview.image} style={{width:"100%"}}/>
+            </div>
+            <Button variant="filled" onClick={() => void post("/api/approve", {token:j.preview?.token})}>Save compressed copy</Button>
+          </section>}
           <ol className="dp-job__stages" role="list">
             {STAGES.map((st, i) => (
               <li key={st.id} data-state={i < stageIdx ? "done" : i === stageIdx ? "active" : "todo"}>
