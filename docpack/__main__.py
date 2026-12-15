@@ -25,6 +25,8 @@ def _wait(session) -> dict:
 
 
 def _report(job: dict) -> int:
+    if job.get("error"):
+        print(job["error"])
     for r in job["results"]:
         if r["status"] == "done":
             size = ""
@@ -84,6 +86,7 @@ def _out_password() -> str:
 
 def _options(ns) -> dict:
     return {
+        "marks": getattr(ns, "marks", {}),
         "ocr": ns.ocr,
         "compress": not ns.no_compress,
         "scrub": {"info": not ns.keep_info, "attachments": ns.remove_attachments, "scripts": not ns.keep_scripts},
@@ -121,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("-d", "--dir", help="output folder (default: next to the file)")
     c = sub.add_parser("clean", help="Make a PDF smaller, remove hidden info and/or lock it (pages unchanged).")
     c.add_argument("file")
+    c.add_argument("--redactions", help="JSON file of page rectangles, indexed from zero")
     c.add_argument("-o", "--output", help="Output file (default: NAME_clean.pdf next to the file).")
     i = sub.add_parser("info", help="Show what DocPack sees in a file.")
     i.add_argument("file")
@@ -137,6 +141,15 @@ def main(argv: list[str] | None = None) -> int:
                        help="lock the new file with AES-256 (asks for the password, or reads DOCPACK_OUT_PASSWORD)")
 
     ns = ap.parse_args(argv)
+    if getattr(ns, "redactions", None):
+        import json
+        from pathlib import Path
+        try:
+            ns.marks = json.loads(Path(ns.redactions).read_text(encoding="utf-8"))
+            if not isinstance(ns.marks, dict) or not ns.marks:
+                ap.error("Supply at least one redaction.")
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
     if ns.cmd in (None, "ui"):
         from docpack.server import serve
 

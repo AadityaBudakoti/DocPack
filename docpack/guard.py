@@ -69,6 +69,9 @@ def structure_check(out_path: str, plan: dict[str, Any], password: str | None = 
             from docpack.scrub import leftovers
 
             problems += leftovers(pdf, **scrub_opts)
+    if plan.get("rebuilt"):
+        from docpack.visual import verify
+        problems += verify(out_path, password, plan["rebuilt"], plan.get("jpeg", False))
     return problems
 
 
@@ -134,6 +137,10 @@ def check_pages(
             if k in plan.get("finish", {}).get("stats", {}).get("text_pages", []):
                 if not out_doc[k].get_textpage().get_text_bounded().strip():
                     problems.append(f"Page {k + 1}: the searchable text layer is missing.")
+            if plan.get("rebuilt"):
+                if not out_doc[k].render(scale=_scale_for(out_doc[k])):
+                    problems.append(f"Could not render page {k+1}.")
+                continue
             meta = plan["pages"][k]
             src = sources[meta["src"]]
             if meta["kind"] == "image":

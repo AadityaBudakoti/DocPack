@@ -4,7 +4,7 @@
 
 **Offline PDF workbench for documents you shouldn't upload.** You can merge, split, reorder, rotate and extract pages from tax filings, bank statements, contracts and ID scans, then make them smaller, strip hidden info and lock them with a password, without anything leaving your computer.
 
-> Every page you put in comes out intact, or nothing is written.
+> Originals stay untouched. DocPack checks each copy before saving it.
 
 DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github.com/AadityaBudakoti/CacheFlow) (disk cleanup plus Tidy). It runs on Windows first, and Linux and macOS work from the command line. It is open source.
 
@@ -23,10 +23,18 @@ DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github
 - **Lock with a password** using AES-256. When a locked file goes in, the copy is locked with the same password unless you change it.
 - **Clean up** a single PDF in one click: same pages, smaller, without hidden info, and locked if you choose.
 
+### Redact a copy
+
+Open one PDF, choose **Clean up → Redact**, and draw over the details you want to remove. Use Find text for a specific phrase or leave the search blank to suggest ID numbers, email addresses and phone numbers on the current page. Review the results yourself. Scans can be misread and a value may appear in several places.
+
+A redacted copy contains flattened images of **all pages**. This removes forms, links, bookmarks, attachments and existing text layers. Turn on Make scans searchable to recognize the remaining text. The original file still contains the sensitive information.
+
+For the CLI, use `python -m docpack clean input.pdf --redactions boxes.json`. For example, `{"0":[[0.1,0.2,0.5,0.3]]}` covers part of the first page. The coordinates are left, top, right and bottom as fractions of the visible page measured from the top left.
+
 ## Why you can trust the output
 
 1. **Originals are never modified.** DocPack opens them read-only and writes results under new names. It never overwrites an existing file.
-2. **Every output page is checked pixel for pixel.** Before a result gets its real name, PDFium (Chrome's PDF engine) renders each page and compares it with the same page of the source. Image pages are checked byte for byte (JPEG) or pixel for pixel (everything else). If one pixel differs, the file is deleted and nothing is saved.
+2. **Ordinary exports are checked pixel for pixel.** Rebuilt copies are checked against the sanitized page images. Before a result gets its real name, PDFium (Chrome's PDF engine) renders each page and compares it with the same page of the source. Image pages are checked byte for byte (JPEG) or pixel for pixel (everything else). If one pixel differs, the file is deleted and nothing is saved.
 3. **Nothing half-written is left behind.** Results are built as a hidden temp file in the destination folder, flushed to disk, checked, and then renamed in one step.
 4. **Smaller, stripped and locked files are checked too.** A locked output must refuse to open without its password and must be AES-256. Hidden info you asked to remove must really be gone. Pages are still compared pixel for pixel.
 5. **Bad files can't take the app down.** Each PDF is parsed in a separate worker process with a time limit.

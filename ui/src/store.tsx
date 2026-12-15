@@ -102,6 +102,8 @@ export interface Store {
   setBookmarks: (b: boolean) => void;
 
   // Phase 2 "Before saving"
+  marks: Record<string, number[][]>;
+  setMarks: (value: Record<string, number[][]>) => void;
   ocr: boolean;
   setOcr: (enabled: boolean) => void;
   compress: boolean;
@@ -168,6 +170,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
   const [outDir, setOutDir] = useState<string | null>(null);
   const [imagePage, setImagePage] = useState<"a4" | "letter" | "image">("a4");
   const [bookmarks, setBookmarks] = useState(true);
+  const [marks, setMarks] = useState<Record<string, number[][]>>({});
   const [ocr, setOcr] = useState(false);
   const [compress, setCompress] = useState(true);
   const [scrubInfo, setScrubInfo] = useState(true);
@@ -415,6 +418,8 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
     if (!src || src.kind !== "pdf" || pages.length !== src.pages.length) return false;
     return pages.every((p, i) => p.index === i && p.rotate === 0);
   }, [usedIds, sources, pages]);
+  const markedSource = pages[0]?.src;
+  useEffect(() => { setMarks({}); }, [markedSource]);
   const setMode = useCallback((m: Mode) => setModeRaw(m), []);
   useEffect(() => {
     if (mode === "clean" && !cleanable) setModeRaw("merge");
@@ -436,7 +441,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
         options: {
           image_page: imagePage,
           bookmarks,
-          ocr,
+          marks, ocr,
           compress,
           scrub: { info: scrubInfo, attachments: scrubAttachments, scripts: scrubScripts },
           lock,
@@ -445,7 +450,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
       if (mode === "split") spec.split = { by: splitBy, ranges, per_range: perRange, every, front_matter: true };
       return spec;
     },
-    [bookmarks, ocr, compress, every, imagePage, includeSigned, lockOn, lockPw, lockSame, mode, outDir, outName, pages, perRange, ranges, scrubAttachments, scrubInfo, scrubScripts, sharedLockSource, splitBy],
+    [bookmarks, marks, ocr, compress, every, imagePage, includeSigned, lockOn, lockPw, lockSame, mode, outDir, outName, pages, perRange, ranges, scrubAttachments, scrubInfo, scrubScripts, sharedLockSource, splitBy],
   );
 
   const poll = useRef<number | null>(null);
@@ -530,7 +535,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
       bookmarks,
       setBookmarks,
       compress,
-      ocr, setOcr,
+      marks, setMarks, ocr, setOcr,
       setCompress,
       scrubInfo,
       setScrubInfo,
@@ -568,7 +573,7 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
         }
       },
     }),
-    [api, sources, sourceOrder, pages, hist.past.length, hist.future.length, selection, select, addViaPicker, addDropped, adding, unlock, includeSigned, setSignedChoice, removeSource, clearAll, rotate, removePages, movePages, blank, thumb, blankKeys, mode, splitBy, ranges, perRange, every, outName, outDir, pickOutDir, imagePage, bookmarks, ocr, compress, scrubInfo, scrubAttachments, scrubScripts, lockOn, lockSame, lockPw, lockPw2, sharedLockSource, lockedSources, lockProblem, cleanable, setMode, buildSpec, job, startExport, downloads, stopped],
+    [api, sources, sourceOrder, pages, hist.past.length, hist.future.length, selection, select, addViaPicker, addDropped, adding, unlock, includeSigned, setSignedChoice, removeSource, clearAll, rotate, removePages, movePages, blank, thumb, blankKeys, mode, splitBy, ranges, perRange, every, outName, outDir, pickOutDir, imagePage, bookmarks, marks, ocr, compress, scrubInfo, scrubAttachments, scrubScripts, lockOn, lockSame, lockPw, lockPw2, sharedLockSource, lockedSources, lockProblem, cleanable, setMode, buildSpec, job, startExport, downloads, stopped],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -15,7 +15,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from docpack import assemble, finish, guard, inspect, render
+from docpack import visual, assemble, finish, guard, inspect, render
 from docpack.config import FREE_SPACE_FACTOR, THUMB_CACHE_BYTES, THUMB_WIDTH, data_dir
 from docpack.fsutil import (
     Fingerprint,
@@ -316,12 +316,17 @@ class Session:
         today = date.today().isoformat()
         out_name = (spec.get("output") or {}).get("name")
         mode = spec.get("mode", "merge")
+        marks = (spec.get("options") or {}).get("marks")
+        if marks:
+            visual.validate(marks, len(pages))
+            if mode != "clean":
+                raise ExportError("Use Clean up to export redactions on the original page order.")
         if mode == "clean":
             n = len(first.info.get("pages", []))
             if first.kind != "pdf" or pages != [{"src": first.id, "index": i, "rotate": 0} for i in range(n)]:
                 raise ExportError("Clean up works on one PDF with its pages unchanged. Use Merge to save your changes.")
             o = self.options(spec)
-            if not (o["ocr"] or o["compress"] or o["info"] or o["attachments"] or o["scripts"] or (spec.get("options") or {}).get("lock")):
+            if not (marks or o["ocr"] or o["compress"] or o["info"] or o["attachments"] or o["scripts"] or (spec.get("options") or {}).get("lock")):
                 raise ExportError("Turn on at least one option to clean up.")
             return [OutputPlan(sanitize_name(_pdf(out_name or f"{stem}_clean.pdf")), pages, clean=True)]
         if mode == "merge":
@@ -407,6 +412,7 @@ class Session:
         for k in ("image_page", "bookmarks"):  # Phase 1 page-building options pass through
             if k in raw:
                 out[k] = raw[k]
+        out["marks"] = raw.get("marks", {})
         return out
 
     def resolve_lock(self, pages: list[dict[str, Any]], lock: dict[str, Any] | None) -> str | None:
@@ -474,6 +480,7 @@ class Session:
             job.current = out.name
             raw = temp_path(folder, job.id)
             tmp = temp_path(folder, job.id)
+            rebuilt = temp_path(folder, job.id)
             result: dict[str, Any] = {"name": out.name, "pages": len(out.pages), "status": "failed", "problems": [], "notes": []}
             pw = options.get("password")
             try:
@@ -490,16 +497,26 @@ class Session:
                 raw_size = os.path.getsize(long_path(raw))
                 result["bytes_before"] = self._src(out.pages[0]["src"]).size if out.clean else raw_size
                 fopts = {k: options[k] for k in ("ocr", "compress", "reencode", "info", "attachments", "scripts", "password")}
+                if options["marks"]:
+                    issues = self._check(job, raw, plan, sources, out, None)
+                    if issues:
+                        raise ExportError(issues[0])
+                    plan["rebuilt"] = self.pool.run(visual.build, str(raw), str(rebuilt), options["marks"], timeout=1800)
+                    plan["expected_widgets"] = 0
+                    fopts.update(info=True, scripts=True, attachments=True, reencode=False)
+                    notes.append("Redactions applied. All pages were flattened to remove hidden content.")
+                    job.pages_checked -= len(out.pages)
+                source = rebuilt if plan.get("rebuilt") else raw
                 checked_before = job.pages_checked
                 for attempt in (0, 1):
                     job.stage = "finishing"
                     timeout = 120 + (60 if fopts["ocr"] else 0.5) * len(out.pages)
-                    fin = self.pool.run(finish.finish, str(raw), str(tmp), fopts, timeout=timeout)
-                    if not fopts["ocr"] and fopts["compress"] and fin["bytes"] >= raw_size:
+                    fin = self.pool.run(finish.finish, str(source), str(tmp), fopts, timeout=timeout)
+                    if not plan.get("rebuilt") and not fopts["ocr"] and fopts["compress"] and fin["bytes"] >= raw_size:
                         fopts = {**fopts, "compress": False, "reencode": False}
-                        fin = self.pool.run(finish.finish, str(raw), str(tmp), fopts, timeout=timeout)
+                        fin = self.pool.run(finish.finish, str(source), str(tmp), fopts, timeout=timeout)
                         fin["notes"].append("Already compact — size unchanged.")
-                    elif not fopts["ocr"] and fopts["compress"] and fin["bytes"] > raw_size * 0.99:
+                    elif not plan.get("rebuilt") and not fopts["ocr"] and fopts["compress"] and fin["bytes"] > raw_size * 0.99:
                         fin["notes"].append("Already compact — size barely changed.")
                     plan["finish"] = fin
                     fsync_file(tmp)
@@ -528,7 +545,7 @@ class Session:
             except Exception as exc:  # pragma: no cover - defensive: never leave a temp file
                 result["error"] = f"Something went wrong: {exc}"
             finally:
-                for t in (raw, tmp):
+                for t in (raw, tmp, rebuilt):
                     try:
                         discard_temp(t)
                     except (OSError, ValueError):

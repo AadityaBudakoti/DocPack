@@ -190,6 +190,14 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                 elif path == "/api/clear":
                     s.clear()
                     self._json(HTTPStatus.OK, {"ok": True})
+                elif path == "/api/suggest":
+                    from docpack.visual import suggest
+                    src = s._src(body["src"])
+                    index = int(body["index"])
+                    if src.kind != "pdf" or not 0 <= index < len(src.info.get("pages", [])):
+                        raise ExportError("Choose a PDF page.")
+                    boxes = s.pool.run(suggest, src.path, src.password, index, str(body.get("query", ""))[:200])
+                    self._json(HTTPStatus.OK, {"boxes": boxes})
                 elif path == "/api/validate-ranges":
                     try:
                         r = parse_ranges(str(body.get("ranges", "")), int(body.get("pages", 0)))

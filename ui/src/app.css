@@ -572,3 +572,4 @@ code,
 @media (forced-colors: active) {
   .dp-badge, .dp-pill, .dp-note, .dp-error { border: 1px solid CanvasText; }
 }
+.dp-redact-bar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.dp-redact-bar input[type=search]{padding:8px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px}
