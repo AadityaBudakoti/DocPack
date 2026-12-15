@@ -1,5 +1,7 @@
 # DocPack
 
+[![tests](https://github.com/AadityaBudakoti/DocPack/actions/workflows/tests.yml/badge.svg)](https://github.com/AadityaBudakoti/DocPack/actions/workflows/tests.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Offline PDF workbench for documents you shouldn't upload.** You can merge, split, reorder, rotate and extract pages from tax filings, bank statements, contracts and ID scans, then make them smaller, strip hidden info and lock them with a password, without anything leaving your computer.
 
 > Every page you put in comes out intact, or nothing is written.
