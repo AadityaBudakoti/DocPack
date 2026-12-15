@@ -13,6 +13,7 @@
     "types": ["vite/client"],
     "baseUrl": ".",
     "paths": {
+      "@aadi-ui/core": ["vendor/lib/core/index.ts"],
       "@lib/core": ["vendor/lib/core/index.ts"],
       "@lib/react": ["src/lib-react.ts"]
     }

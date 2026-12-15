@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), ...(preview ? [viteSingleFile()] : [])],
     resolve: {
       alias: {
+        "@aadi-ui/core/styles.css": r("./vendor/lib/core/styles.css"),
+        "@aadi-ui/core": r("./vendor/lib/core/index.ts"),
         "@lib/core/styles.css": r("./vendor/lib/core/styles.css"),
         "@lib/core": r("./vendor/lib/core/index.ts"),
         "@lib/react": r("./src/lib-react.ts"),
