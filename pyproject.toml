@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Offline PDF workbench: merge, split, reorder and rotate with every page verified. Originals are never changed."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["pikepdf>=9.0,<11", "pypdfium2>=5.10,<6", "Pillow>=10.0", "tesserocr==2.13.0", "python-pptx>=1.0.2,<2", "reportlab>=4.2,<6"]
+dependencies = ["pikepdf>=9.0,<11", "pypdfium2>=5.10,<6", "Pillow>=10.0", "tesserocr==2.13.0", "python-pptx>=1.0.2,<2", "reportlab>=4.2,<6", "openpyxl>=3.1,<4", "defusedxml>=0.7", "pdfplumber>=0.11.7,<0.12", "pypandoc_binary==1.17", "XlsxWriter>=3.2,<4"]
 
 [project.optional-dependencies]
 heic = ["pillow-heif>=0.16"]
@@ -20,4 +20,4 @@ docpack = "docpack.__main__:main"
 include = ["docpack*"]
 
 [tool.setuptools.package-data]
-docpack = ["static/*", "tessdata/*"]
+docpack = ["static/*", "tessdata/*", "office/*.mjs", "office/*.json"]

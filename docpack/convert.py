@@ -2,6 +2,9 @@
 import io
 import re
 import zipfile
+
+from docpack import formats, tables, office_render
+from docpack.pdf_tools import check_pdf
 from xml.sax.saxutils import escape
 
 MAX_INPUT = 64 * 1024 * 1024
@@ -13,6 +16,9 @@ ROUTES = {
     **{k: tuple(v for v in ("png", "jpg", "webp", "pdf") if v != k)
        for k in ("jpg", "png", "webp", "bmp")},
 }
+
+
+formats.expand(ROUTES)
 
 
 def _slides(data):
@@ -67,7 +73,7 @@ def _pdf(text):
     return out.getvalue()
 
 
-def _deck(text=None, doc=None):
+def _deck(text=None, doc=None, template="classic"):
     from pptx import Presentation
     from pptx.util import Pt
     deck = Presentation()
@@ -86,6 +92,8 @@ def _deck(text=None, doc=None):
                                      (deck.slide_height-height)//2, width, height)
             page.close()
     else:
+        if text.count("\n---") > 300:
+            raise ValueError("Split this presentation into smaller files.")
         for section in re.split(r"(?m)^---[ \t]*\r?$", text):
             if not section.strip():
                 continue
@@ -96,14 +104,53 @@ def _deck(text=None, doc=None):
             frame.text = "\n".join(lines[1:])
             for para in frame.paragraphs:
                 para.font.size = Pt(20)
+    if template != "classic" and doc is None:
+        from pptx.dml.color import RGBColor
+        navy = template == "navy"
+        for slide in deck.slides:
+            bg = slide.background.fill
+            bg.solid()
+            bg.fore_color.rgb = RGBColor.from_string("12283D" if navy else "F7F4EB")
+            for shape in slide.shapes:
+                if not shape.has_text_frame:
+                    continue
+                for p in shape.text_frame.paragraphs:
+                    p.font.name = "Calibri"
+                    p.font.color.rgb = RGBColor.from_string("F0F7FF" if navy else "243F34")
+                    if shape == slide.shapes.title:
+                        p.font.bold = True
+                        p.font.size = Pt(32)
     out = io.BytesIO()
     deck.save(out)
     return out.getvalue()
 
 
-def convert(data, source, target):
+def convert(data, source, target, template="classic", layout=None):
     if not data or len(data) > MAX_INPUT or target not in ROUTES.get(source, ()):
         raise ValueError("Choose a supported conversion and a file up to 64 MB.")
+    formats.check_archive(data, source)
+    if target == "pdf" and source in office_render.FORMATS:
+        if layout or (layout is None and office_render.runtime()):
+            return office_render.render(data, source)
+    if source in formats.TABLES:
+        return tables.table(data, source, target)
+    if source == "pdf":
+        check_pdf(data)
+        if target == "xlsx":
+            return tables.extract_tables(data)
+        if target == "zip":
+            return formats.page_images(data)
+        if target in ("md", "docx"):
+            md = formats.pdf_markdown(data)
+            return md if target == "md" else formats.document(md, "md", "docx")
+    if source in formats.DOCUMENTS or source == "txt":
+        if target in formats.DOCUMENTS and not (source == "txt" and target == "md"):
+            return formats.document(data, source, target)
+        if source not in ("md","txt"):
+            text = formats.document(data, source, "txt")
+            if target == "txt":
+                return text
+            return _pdf(text.decode()) if target == "pdf" else _deck(text.decode(), template=template)
     if source == "pdf":
         import pypdfium2 as pdfium
         with pdfium.PdfDocument(data) as doc:
@@ -119,6 +166,8 @@ def convert(data, source, target):
         parts = list(_slides(data))
         if not any(parts):
             raise ValueError("The slides contain no readable text.")
+        if target == "docx":
+            return formats.document("\n\n---\n\n".join(parts).encode(), "md", "docx")
     elif source in ("txt", "md"):
         parts = [data.decode("utf-8-sig")]
     else:
@@ -144,5 +193,5 @@ def convert(data, source, target):
     if target == "pdf":
         return _pdf(text)
     if target == "pptx":
-        return _deck(text)
+        return _deck(text, template=template)
     return text.encode()

@@ -5,9 +5,14 @@ setlocal
 cd /d "%~dp0"
 set "PY=python"
 where py >nul 2>nul && set "PY=py -3"
-if exist ".venv\Scripts\python.exe" goto run
+if exist ".venv\Scripts\python.exe" (
+  ".venv\Scripts\python.exe" -c "import tesserocr, pypandoc, pdfplumber, openpyxl, defusedxml, xlsxwriter, reportlab, pptx" >nul 2>nul
+  if not errorlevel 1 goto run
+  goto install
+)
 echo First run: setting up DocPack's private Python environment (needs the internet once)...
 %PY% -m venv .venv || goto nopython
+:install
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r requirements.txt || goto pipfail
 :run
 ".venv\Scripts\python.exe" -m docpack %*
@@ -18,6 +23,6 @@ pause
 exit /b 1
 :pipfail
 echo Couldn't install DocPack's packages. Check your internet connection and run docpack.bat again.
-rmdir /s /q .venv
+rem Keep the environment intact so a failed dependency upgrade can be retried.
 pause
 exit /b 1
