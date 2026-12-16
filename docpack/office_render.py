@@ -44,13 +44,18 @@ def render(data, source):
                 if any(el.tag.endswith("}f") for el in fromstring(archive.read(name)).iter()):
                     raise ValueError("Replace spreadsheet formulas with values before rendering.")
     env = {k:v for k,v in os.environ.items() if k.upper() in ("SYSTEMROOT","WINDIR","TEMP","TMP","LANG")}
-    try:
-        result = subprocess.run([binary, "--permission", "--allow-fs-read="+str(ROOT),
-                                 "--allow-worker", str(ROOT/"render.mjs")],
-                                input=data, cwd=ROOT, env=env, capture_output=True,
-                                timeout=75, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
-    except subprocess.TimeoutExpired:
-        raise ValueError("Office rendering exceeded 75 seconds. Split the file and retry.") from None
+    # A busy machine can stall WASM startup. Each attempt uses a fresh process.
+    for timeout in (30, 60):
+        try:
+            result = subprocess.run(
+                [binary, "--permission", "--allow-fs-read="+str(ROOT), "--allow-worker", str(ROOT/"render.mjs")],
+                input=data, cwd=ROOT, env=env, capture_output=True,
+                timeout=timeout, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),
+            )
+            break
+        except subprocess.TimeoutExpired:
+            if timeout == 60:
+                raise ValueError("Office rendering timed out twice. Split the file and retry.") from None
     if result.returncode or not result.stdout.startswith(b"%PDF-"):
         raise ValueError("Office rendering failed. Check the file and the bundled renderer.")
     check_pdf(result.stdout)

@@ -67,6 +67,22 @@ class Conversion(TestCase):
         xlsx = convert(pdf,"pdf","xlsx")
         self.assertIn(b"Delhi",convert(xlsx,"xlsx","csv"))
 
+    def test_renderer_retries_once(self):
+        import subprocess
+        from docpack import office_render
+        deck = convert(b"# Example", "md", "pptx")
+        timeout = subprocess.TimeoutExpired("node", 30)
+        expected = pages("Example")
+        ok = subprocess.CompletedProcess([],0,stdout=expected)
+        with patch.object(office_render,"runtime",return_value="node"):
+            with patch.object(subprocess,"run",side_effect=[timeout,ok]) as run:
+                self.assertEqual(office_render.render(deck,"pptx"),expected)
+                self.assertEqual(run.call_count,2)
+            with patch.object(subprocess,"run",side_effect=timeout) as run:
+                with self.assertRaisesRegex(ValueError,"twice"):
+                    office_render.render(deck,"pptx")
+                self.assertEqual(run.call_count,2)
+
     def test_bad_plan(self):
         for steps in ([], ["pdf"]*5, ["nonexistent"], ["xlsx", "pptx"]):
             with self.assertRaises(ValueError):
