@@ -3,6 +3,7 @@ import { Button, Dialog, SegmentedControl, Tooltip } from "@lib/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useStore } from "./store";
 import { DropZone, FilesPanel } from "./components/Files";
+import { Editor } from "./components/Editor";
 import { Prepare } from "./components/Prepare";
 import { Convert } from "./components/Convert";
 import { PageGrid } from "./components/PageGrid";
@@ -41,6 +42,20 @@ export function App() {
   const [theme, setTheme] = useTheme();
   const [confirmStop, setConfirmStop] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [launch,run]=useState({edit:0,prepare:0,convert:0});
+  const [query,find]=useState("");
+  const [help,shortcuts]=useState(false);
+  const tools=[
+    ["edit","Edit PDF","Text, highlights, signatures, drawings and bookmarks"],
+    ["prepare","Prepare for submission","Clean scans, resize photos and check portal limits"],
+    ["convert","Convert files","PDF, Office, Markdown, images, compare and inspect"],
+    ["files","Organise PDFs","Merge, split, compress, OCR, redact and protect"]
+  ] as const;
+  const matches=tools.filter(t=>t.join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  function start(key:typeof tools[number][0]){
+    if(key==="files")void s.addViaPicker();
+    else run(old=>({...old,[key]:old[key]+1}));
+  }
   const depth = useRef(0);
   const empty = s.sourceOrder.length === 0;
 
@@ -97,8 +112,17 @@ export function App() {
           </Tooltip>
         </div>
         <div className="dp-header__actions">
-          <Prepare />
-          <Convert />
+          <Editor launch={launch.edit}/>
+          <Prepare launch={launch.prepare}/>
+          <Convert launch={launch.convert}/>
+          <Button variant="plain" aria-label="Keyboard shortcuts" onClick={()=>shortcuts(true)}>?</Button>
+          <Dialog open={help} onOpenChange={shortcuts} title="Keyboard shortcuts">
+            <div className="wf"><h3>Page grid</h3>
+              <p>Enter opens a page. R rotates it. Delete removes it. Alt + Left or Right moves it.</p>
+              <h3>Viewer</h3><p>Arrow keys change pages. Ctrl + F searches text. Ctrl + scroll zooms. Esc closes the viewer.</p>
+              <h3>Editor</h3><p>With the page focused, Ctrl + Z undoes a mark and Ctrl + Y restores it.</p>
+            </div>
+          </Dialog>
           {!empty && (
             <Button variant="tinted" tone="gray" magnetic={false} onClick={() => void s.clearAll()} disabled={s.job?.status === "running"}>
               Start over
@@ -133,6 +157,13 @@ export function App() {
         <AnimatePresence mode="wait" initial={false}>
           {empty ? (
             <motion.div key="empty" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.25 }}>
+              <section className="dp-launch">
+                <input className="dp-input" type="search" aria-label="Search tools" placeholder="Search tools" value={query}
+                  onChange={e=>find(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&matches[0])start(matches[0][0]);}}/>
+                <div>{matches.map(([key,title,hint])=><button key={key} onClick={()=>start(key)}>
+                  <strong>{title}</strong><span>{hint}</span></button>)}
+                  {!matches.length&&<p>No matching tools. Try “scan” or “merge”.</p>}</div>
+              </section>
               <DropZone />
             </motion.div>
           ) : (

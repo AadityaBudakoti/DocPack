@@ -176,7 +176,7 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                     action = qs.get("action", ["run"])[0]
                     settings = json.loads(urllib.parse.unquote(self.headers.get("X-DocPack-Plan", "{}")))
                     length = int(self.headers.get("Content-Length", "0"))
-                    limit = 2 * MAX_INPUT if action == "compare" else MAX_RESULT if action == "preview" else MAX_INPUT
+                    limit = 2 * MAX_INPUT if action in ("compare", "edit") else MAX_RESULT if action == "preview" else MAX_INPUT
                     if not isinstance(settings, dict) or not 0 < length <= limit:
                         raise ValueError("Check the file size and workflow settings.")
                     data = self.rfile.read(length)

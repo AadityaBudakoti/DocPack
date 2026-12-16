@@ -51,7 +51,8 @@ function Picture({data,page,crop,onCrop}:{data:Blob;page:number;crop?:number[];o
   </div>:failed?"No preview available":"Loading…"}</div>;
 }
 
-export function Prepare(){
+export function Prepare({launch}:{launch:number}) {
+  useEffect(()=>{if(launch){show(true);void manage();}},[launch]);
   const [open,show]=useState(false);
   const [rows,setRows]=useState<Row[]>([]);
   const [index,choose]=useState(0);

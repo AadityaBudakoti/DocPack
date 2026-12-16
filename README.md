@@ -149,3 +149,11 @@ python -m docpack presets
 python -m docpack check certificate.pdf --format pdf --max-kb 500
 python -m docpack prepare scan.pdf --format pdf --flatten --deskew --shadow
 ```
+
+## Editing a copy
+
+Choose **Edit PDF** or search for a tool on the home screen. Open an unsigned, unprotected PDF. Select Text and click where the line should start, or drag to draw a mark. To place a signature, select Image, choose a PNG or JPEG, and drag a rectangle. A signature image has no cryptographic signing function.
+
+Undo and Redo cover marks and new bookmarks. Closing the dialog keeps the draft for this tab. Closing the file or reloading the tab discards it. Headers and footers appear on export. Use {page} and {pages} for numbering.
+
+**Download edited PDF** creates a copy. The original page content remains in the PDF. Added marks, including typed notes, are stored as a transparent image on each edited page. For sensitive information, use the separate **Redact** tool instead. Select a redaction box and use arrow keys to reposition it, Shift with the arrows to resize it, or Delete to remove it. Always inspect the final file.

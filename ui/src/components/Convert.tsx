@@ -68,7 +68,8 @@ const modes = [{value:"convert",label:"Convert"},{value:"stamp",label:"Mark page
   {value:"inspect",label:"Inspect"},{value:"compare",label:"Compare"}] as const;
 const defaults: Catalog = {office:false,routes:{},saved:{}};
 
-export function Convert() {
+export function Convert({launch}:{launch:number}) {
+  useEffect(()=>{if(launch){show(true);void settings();}},[launch]);
   const [open, show] = useState(false);
   const [mode, setMode] = useState<Mode>("convert");
   const [catalog, setCatalog] = useState(defaults);

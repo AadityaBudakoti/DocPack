@@ -56,7 +56,7 @@ export function Redact() {
     {count > 0 && <><p>All pages will be flattened. Links, forms, attachments and existing text layers will be removed.</p>
       <Button variant="plain" onClick={() => s.setMarks({})}>Clear redactions</Button></>}
     <Dialog open={open} onOpenChange={v => {if (!busy) show(v);}} width={960}
-      title="Redact a copy" description="Drag over text or images to cover them. Click a black box to remove it. Check each page before saving."
+      title="Redact a copy" description="Drag over text or images to cover them. Click a box to select it. Use arrows to move, Shift + arrows to resize and Delete to remove. Check each page before saving."
       footer={<Button disabled={busy} onClick={() => show(false)}>Done · {count} marked</Button>}>
       <div className="dp-redact-bar">
         <Button disabled={!index || busy} onClick={() => go(index-1)}>Previous</Button>
@@ -87,11 +87,26 @@ export function Redact() {
           {[...suggestions,...boxes,...(draft ? [draft] : [])].map((b,i) => {
             const proposed = i < suggestions.length;
             const n = i - suggestions.length;
-            return <button key={i} type="button" aria-label={proposed ? "Apply suggestion" : "Remove redaction"}
+            return <button key={i} type="button" aria-label={proposed ? "Apply suggestion" : "Redaction "+(n+1)}
+              className={proposed?"":"dp-mark"}
+              onKeyDown={e=>{
+                if(proposed||busy)return;
+                if(e.key==="Delete"||e.key==="Backspace"){
+                  e.preventDefault();e.stopPropagation();update(boxes.filter((_,j)=>j!==n));return;
+                }
+                const dx=e.key==="ArrowLeft"?-.002:e.key==="ArrowRight"?.002:0;
+                const dy=e.key==="ArrowUp"?-.002:e.key==="ArrowDown"?.002:0;
+                if(!dx&&!dy)return;
+                e.preventDefault();e.stopPropagation();
+                const next=[b[0]!+(e.shiftKey?0:dx),b[1]!+(e.shiftKey?0:dy),b[2]!+dx,b[3]!+dy];
+                if(next.every(v=>v>=0&&v<=1)&&next[2]!-next[0]!>.001&&next[3]!-next[1]!>.001)
+                  update(boxes.map((v,j)=>j===n?next:v));
+              }}
               onPointerDown={e => e.stopPropagation()}
-              onClick={() => {
+              onClick={e => {
+                e.currentTarget.focus();
                 if (proposed) {update([...boxes,b]); suggest(suggestions.filter(v => v !== b));}
-                else update(boxes.filter((_,j) => j !== n));
+                else report("Use arrows to move this box, Shift + arrows to resize or Delete to remove.");
               }}
               style={{position:"absolute",padding:0,border:0,background: proposed ? "#f59e0b55" : "black",outline:proposed?"2px solid orange":"none",
                 left:b[0]!*100+"%",top:b[1]!*100+"%",width:(b[2]!-b[0]!)*100+"%",height:(b[3]!-b[1]!)*100+"%"}}/>;

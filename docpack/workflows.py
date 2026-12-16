@@ -122,6 +122,9 @@ def process(data, plan):
 
 
 def execute(action, data, settings):
+    if action == "edit":
+        from docpack.editor import edit_pdf
+        return edit_pdf(data, settings)
     if action in ("readiness", "scan-preview", "prepare"):
         from docpack.scans import handle
         return handle(action, data, settings)
