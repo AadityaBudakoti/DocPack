@@ -86,7 +86,7 @@ jobs:
 
       - name: Install Inno Setup
         run: |
-          choco install innosetup --version $env:INNO_VERSION -y --no-progress
+          choco install innosetup --version $env:INNO_VERSION --allow-downgrade -y --no-progress
           "ISCC=${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" >> $env:GITHUB_ENV
 
       - name: Build the Complete and Standard stages
