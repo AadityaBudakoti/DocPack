@@ -8,6 +8,14 @@
 
 DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github.com/AadityaBudakoti/CacheFlow) (disk cleanup plus Tidy). It runs on Windows first, and Linux and macOS work from the command line. It is open source.
 
+## Windows 1.0 release candidate
+
+Extract the full Windows archive. Start **DocPack.bat** for portable use. Complete bundles the additional Office rendering runtime. Standard is smaller. Keep the console open while using the workbench.
+
+For a per-user installation, run **Install.bat** from the extracted folder. It copies DocPack into `%LOCALAPPDATA%\Programs\DocPack` and registers **Open in DocPack** in Explorer. Some Windows versions show this under **Show more options**. You can choose DocPack for PDFs in Windows Default apps. Setup leaves the existing default unchanged. Each document opened this way starts a separate local viewer. Stop each instance with its power button.
+
+To uninstall, choose another default viewer first, stop DocPack, run **Unregister.bat** in the installed folder and remove the installed folder. Setup will refuse to overwrite an existing installation. Saved drafts and settings stay in `%LOCALAPPDATA%\DocPack` until you delete them.
+
 ## Viewing and converting files
 
 Double-click a thumbnail or focus it and press Enter. Left and Up show the previous page. Right and Down show the next. Press Escape to return to the grid.
@@ -154,6 +162,31 @@ python -m docpack prepare scan.pdf --format pdf --flatten --deskew --shadow
 
 Choose **Edit PDF** or search for a tool on the home screen. Open an unsigned, unprotected PDF. Select Text and click where the line should start, or drag to draw a mark. To place a signature, select Image, choose a PNG or JPEG, and drag a rectangle. A signature image has no cryptographic signing function.
 
-Undo and Redo cover marks and new bookmarks. Closing the dialog keeps the draft for this tab. Closing the file or reloading the tab discards it. Headers and footers appear on export. Use {page} and {pages} for numbering.
+Undo and Redo cover marks and new bookmarks. Closing the dialog keeps the draft for this tab. Closing the file or reloading the tab discards unsaved changes. Use **Save and resume** to keep a copy on this computer. Headers and footers appear on export. Use {page} and {pages} for numbering.
 
 **Download edited PDF** creates a copy. The original page content remains in the PDF. Added marks, including typed notes, are stored as a transparent image on each edited page. For sensitive information, use the separate **Redact** tool instead. Select a redaction box and use arrow keys to reposition it, Shift with the arrows to resize it, or Delete to remove it. Always inspect the final file.
+
+## Forms, text and cropping
+
+Open **Edit PDF**, choose an unsigned, unprotected PDF up to 64 MB and expand **Forms, text and crop**.
+
+- Use **Read form fields**, edit the supported values and select **Apply fields**. Review the completed PDF in the recipient's viewer. Static forms, XFA, password fields, rich text, multiselect fields and calculated fields may need another workflow. DocPack does not run form scripts.
+- **Replace matches** changes exact, case-sensitive text in individual PDF text runs using supported standard fonts. Use single-line ASCII text. Embedded fonts, split words, scans and custom encodings can be skipped. Wider replacements are rejected. Shorter replacements can change spacing. This is unsuitable for removing confidential information.
+- Adjust the four crop sliders to preview the visible area. Choose the current page or all pages. Cropping leaves the hidden content in the file.
+- **Rebuild PDF structure** rewrites a readable PDF and checks its syntax. It cannot recreate missing data. Keep the original until you have checked all pages.
+
+Use **Undo PDF edit** before adding markup to step back through recent revisions. **Edit marks** moves, resizes, recolours or removes marks created in DocPack. Saved sessions preserve editable marks. An exported PDF contains a rendered layer.
+
+## Local copies and recovery
+
+Recent files and recovery start disabled. Enabling recent files stores full copies of PDFs opened in that editor tab. Enabling automatic recovery for a file saves a snapshot after a short pause following an edit. Apply form changes before saving. Recovery covers the editor, excluding undo history and unfinished interactions. Use **Save session** for an explicit snapshot.
+
+Close the current editor file to see saved sessions, recent files and recovery snapshots. Use the adjacent delete button to remove an entry. **Save and resume** also stores reusable signatures and templates. A template includes annotations, images, bookmarks, headers and footers. Apply it to a clean document with matching page dimensions. The source PDF is excluded from templates.
+
+The library holds up to 100 entries of 96 MB each in the local DocPack data folder under `editor`. Copies are unencrypted. Delete sensitive drafts, signatures and recent files after use. Redacting an exported copy leaves earlier snapshots unchanged.
+
+## Visual review
+
+When size targeting requires flattening, compare the first page at a shared zoom level and scroll both copies together. For a separate revision, use **Convert → Compare**. Select **View changes** for a modified page to see the original and revision with pixel differences marked. Changes in page geometry may highlight most of the page.
+
+**Prepare → Remove paper background** works best on dark writing on light paper. It converts to grayscale and can lose faint text or coloured stamps. Compare the result to the original. In **Clean up → Redact**, use **Find sensitive details** to suggest possible ID numbers, contact details and other matching text. OCR can miss details or flag unrelated numbers. Review every page before sharing.

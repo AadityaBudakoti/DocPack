@@ -35,6 +35,9 @@ class LimitTests(TestCase):
                             responded = True
                             self.assertFalse(dest.exists())
                             self.assertLessEqual(preview["bytes"], limit * 1000)
+                            self.assertGreater(preview["before"], preview["bytes"])
+                            self.assertTrue(preview["original"].startswith("iVBOR"))
+                            self.assertTrue(preview["image"].startswith("iVBOR"))
                             if action == "approve":
                                 job.approved.set()
                             else:

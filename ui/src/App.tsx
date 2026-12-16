@@ -46,12 +46,13 @@ export function App() {
   const [query,find]=useState("");
   const [help,shortcuts]=useState(false);
   const tools=[
-    ["edit","Edit PDF","Text, highlights, signatures, drawings and bookmarks"],
+    ["edit","Edit PDF","Fill forms, replace text, crop, sign and add bookmarks"],
     ["prepare","Prepare for submission","Clean scans, resize photos and check portal limits"],
     ["convert","Convert files","PDF, Office, Markdown, images, compare and inspect"],
     ["files","Organise PDFs","Merge, split, compress, OCR, redact and protect"]
   ] as const;
-  const matches=tools.filter(t=>t.join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const keywords={edit:"annotation notes drawing highlights underline signatures sessions recent templates repair recovery headers footers page numbers",files:"redaction arrange rotate password encrypt",prepare:"remove background signature deskew grayscale",convert:"batch folder workflow spreadsheet differences visual revision"};
+  const matches=tools.filter(t=>(t.join(" ")+" "+keywords[t[0]]).toLowerCase().includes(query.trim().toLowerCase()));
   function start(key:typeof tools[number][0]){
     if(key==="files")void s.addViaPicker();
     else run(old=>({...old,[key]:old[key]+1}));

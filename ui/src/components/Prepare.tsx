@@ -6,14 +6,14 @@ import {allocate,download,downloadAll,processFile,typeOf} from "./workflow";
 type Rules = {kind:string;format:string;width?:number;height?:number;minKB?:number;maxKB?:number;maxPages?:number;
   note?:string;url?:string;preferred?:boolean;minWidth?:number;maxWidth?:number;minHeight?:number;maxHeight?:number};
 type Settings = {preset:string;rules:Rules;rotate:number;fit:string;brightness:number;contrast:number;sharpness:number;
-  crop?:number[];shadow?:boolean;deskew?:boolean;trim?:boolean;white?:boolean;ink?:boolean;transparent?:boolean;flatten?:boolean};
+  crop?:number[];paper?:boolean;shadow?:boolean;deskew?:boolean;trim?:boolean;white?:boolean;ink?:boolean;transparent?:boolean;flatten?:boolean};
 type Catalog = {presets:Record<string,Rules>;saved:Record<string,Rules>};
 type Info = {format:string;bytes:number;pages:number;width?:number;height?:number;issues:string[];signed?:boolean;encrypted?:boolean};
 type Row = {file:File;settings:Settings;info?:Info;result?:Blob;after?:Info;error?:string};
 const blank = (rules:Rules,preset="Custom"):Settings=>({rules,preset,rotate:0,fit:"pad",brightness:100,contrast:100,sharpness:100});
 const desc=(v:Info)=>[v.format.toUpperCase(),v.width?v.width+" × "+v.height+" px":v.pages?v.pages+" pages":"Locked",
   (v.bytes/1000).toFixed(1)+" KB"].join(" · ");
-const toggles = [["deskew","Straighten text"],["trim","Trim margins"],["shadow","Reduce paper shadows"],
+const toggles = [["deskew","Straighten text"],["trim","Trim margins"],["shadow","Reduce paper shadows"],["paper","Remove paper background (grayscale)"],
   ["white","Whiten light backgrounds"],["ink","Darken signature ink"],["transparent","Transparent black ink"]] as const;
 const check = async (data:Blob,settings:Settings,signal?:AbortSignal):Promise<Info> =>
   JSON.parse(await (await processFile("readiness",data,settings,signal)).text());
@@ -217,7 +217,7 @@ export function Prepare({launch}:{launch:number}) {
               <Switch key={key} checked={!!opts[key]} onCheckedChange={on=>edit({[key]:on})}>{title}</Switch>)}
             {(["brightness","contrast","sharpness"] as const).map(k=><label key={k}>{k[0]!.toUpperCase()+k.slice(1)} · {opts[k]}%
               <input type="range" min={0} max={220} value={opts[k]} onChange={e=>edit({[k]:Number(e.target.value)})}/></label>)}
-            <Button size="sm" variant="plain" onClick={()=>edit({...blank(rules,opts.preset),deskew:false,shadow:false,ink:false,white:false,transparent:false,trim:false,crop:undefined,flatten:false})}>Reset edits</Button>
+            <Button size="sm" variant="plain" onClick={()=>edit({...blank(rules,opts.preset),deskew:false,paper:false,shadow:false,ink:false,white:false,transparent:false,trim:false,crop:undefined,flatten:false})}>Reset edits</Button>
           </fieldset>
         </div>}
       </div>

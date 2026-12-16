@@ -41,13 +41,13 @@ function Thumb({ src, index, rotate, label }: { src: string; index: number; rota
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setVisible(true), { rootMargin: "400px" });
+    const io = new IntersectionObserver((es) => setVisible(es.some((e) => e.isIntersecting)), { rootMargin: "400px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) {setUrl(null);return;}
     let alive = true;
     s.thumb(src, index, THUMB_W).then(
       (t) => alive && setUrl(t.url),
@@ -56,7 +56,7 @@ function Thumb({ src, index, rotate, label }: { src: string; index: number; rota
     return () => {
       alive = false;
     };
-  }, [visible, src, index, s]);
+  }, [visible, src, index, s.thumb]);
 
   return (
     <div ref={ref} className="dp-thumb" data-loading={!url && !err ? "" : undefined}>
@@ -162,6 +162,12 @@ export function PageGrid() {
   const s = useStore();
   const { pages, selection } = s;
   const [view, setView] = useState<number | null>(null);
+  useEffect(()=>{
+    if(pages.length&&location.hash==="#view"){
+      window.history.replaceState(null,"",location.pathname);
+      setView(0);
+    }
+  },[pages.length]);
   const [focus, setFocus] = useState(0);
   const [drop, setDrop] = useState<{ pos: number; side: "before" | "after" } | null>(null);
   const [dragKeys, setDragKeys] = useState<string[] | null>(null);

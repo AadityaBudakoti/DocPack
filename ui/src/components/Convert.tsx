@@ -5,13 +5,51 @@ import { allocate, download, downloadAll, label, note, processFile, typeOf, type
 
 type Change = {change:string;before?:number;after?:number;text_changed?:boolean;size_changed?:boolean;appearance_changed?:boolean};
 
-function Report({text}:{text:string}) {
+function Difference({files,change}:{files:File[];change:Change}) {
+  const ref=useRef<HTMLCanvasElement>(null);
+  const [error,fail]=useState("");
+  useEffect(()=>{
+    const ctl=new AbortController();
+    async function render(){
+      const images:ImageBitmap[]=[];
+      try{
+        for(const [i,n] of [change.before,change.after].entries()){
+          if(!n)return;
+          const b=await processFile("scan-preview",files[i]!,{page:n-1,rules:{format:"pdf",kind:"document"}},ctl.signal);
+          images.push(await createImageBitmap(b));
+        }
+        if(!ref.current||ctl.signal.aborted)return;
+        const c=ref.current,ctx=c.getContext("2d")!;
+        const w=Math.max(...images.map(v=>v.width)),h=Math.max(...images.map(v=>v.height));
+        c.width=w*2;c.height=h;
+        ctx.fillStyle="white";ctx.fillRect(0,0,c.width,h);
+        images.forEach((v,i)=>ctx.drawImage(v,i*w,0));
+        const a=ctx.getImageData(0,0,w,h),b=ctx.getImageData(w,0,w,h);
+        for(let i=0;i<a.data.length;i+=4){
+          if([0,1,2].some(k=>Math.abs(a.data[i+k]!-b.data[i+k]!)>20)){
+            a.data[i]=234;a.data[i+1]=63;a.data[i+2]=62;
+            b.data[i]=0;b.data[i+1]=136;b.data[i+2]=84;
+          }
+        }
+        ctx.putImageData(a,0,0);ctx.putImageData(b,w,0);
+      }catch{if(!ctl.signal.aborted)fail("Preview unavailable.");}finally{images.forEach(v=>v.close());}
+    }
+    void render();return ()=>ctl.abort();
+  },[change.before,change.after,files[0],files[1]]);
+  return <><p>{error||"Original on the left, revision on the right. Coloured pixels indicate changes."}</p>
+    <canvas style={{width:"100%"}} ref={ref}/></>;
+}
+
+function Report({text,files}:{text:string;files:File[]}) {
+  const [selected,inspect]=useState(-1);
   const info = JSON.parse(text);
   if (Array.isArray(info.changes)) return <>
-    <h3>{info.differences ? info.differences+" page differences" : "No page differences detected"}</h3>
-    <p>{info.pages_before} pages before · {info.pages_after} pages after</p>
+    <h3>{info.differences ? info.differences+(info.differences===1?" page difference":" page differences") : "No page differences detected"}</h3>
+    <p>{info.pages_before} {info.pages_before===1?"page":"pages"} before · {info.pages_after} {info.pages_after===1?"page":"pages"} after</p>
+    {selected>=0&&info.changes[selected]&&<Difference change={info.changes[selected]} files={files}/>}
     {info.changes.slice(0,100).map((c:Change,i:number)=>
       <div className="wf-fact" key={i}>
+        {c.before&&c.after&&<Button size="sm" onClick={()=>inspect(selected===i?-1:i)}>{selected===i?"Hide":"View changes"}</Button>}
         <strong>{c.change==="modified"?"Page "+c.before+" → "+c.after:"Page "+(c.before??c.after)}</strong>
         <span>{c.change==="added"?"Added":c.change==="removed"?"Removed":
           [c.text_changed?"Text":"",c.size_changed?"Size":"",c.appearance_changed?"Appearance":""].filter(Boolean).join(", ")}</span>
@@ -29,7 +67,7 @@ function Report({text}:{text:string}) {
   })}<p>Download the report for page dimensions, rotations and annotation counts. Inspection cannot rule out all active content.</p></>;
 }
 
-function Preview({row}:{row:Item}) {
+function Preview({row,files}:{row:Item;files:File[]}) {
   const [url, setUrl] = useState("");
   const report = row.plan.steps.length===0 && row.name?.endsWith(".json");
   const [text, setText] = useState("");
@@ -60,7 +98,7 @@ function Preview({row}:{row:Item}) {
   },[row.result,ext,report]);
   return <section className="wf-preview">
     <strong>{row.name} · {Math.ceil((row.result?.size??0)/1000)} KB{ext==="pdf"?" · First page":""}</strong>
-    {report && text.startsWith("{") ? <Report text={text}/> : url ? <img src={url} alt="Output preview"/> : <pre>{text || "Loading…"}</pre>}
+    {report && text.startsWith("{") ? <Report text={text} files={files}/> : url ? <img src={url} alt="Output preview"/> : <pre>{text || "Loading…"}</pre>}
   </section>;
 }
 
@@ -222,7 +260,7 @@ export function Convert({launch}:{launch:number}) {
                     <Button variant="plain" size="sm" onClick={()=>void settings("remove",key)}>Delete</Button></div>)}
               </details>
             </fieldset>}
-            {item.result?<Preview key={item.name} row={item}/>:readOnly && <p>{mode==="compare"?"Compare page appearance and text in the order shown.":"View document properties without changing the file."}</p>}
+            {item.result?<Preview key={item.name} row={item} files={rows.map(r=>r.file)}/>:readOnly && <p>{mode==="compare"?"Compare page appearance and text in the order shown.":"View document properties without changing the file."}</p>}
           </div>}
         </div>}
       </div>

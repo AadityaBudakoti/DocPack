@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Button, Dialog } from "@lib/react";
+import { Revision } from "./Revision";
+import { load, library, pack, png, unpack, type Entry } from "./drafts";
 import { download, processFile } from "./workflow";
 
 const tools = ["Text","Highlight","Underline","Strike through","Pen","Arrow","Rectangle","Ellipse","Image"] as const;
 type Tool = typeof tools[number];
-type Point = [number,number];
-type Mark = {page:number;tool:Tool;points:Point[];ink:string;size:number;text:string;image?:ImageBitmap};
-type Draft = {marks:Mark[];bookmarks:Record<number,string>};
+export type Point = [number,number];
+export type Mark = {page:number;tool:Tool;points:Point[];ink:string;size:number;text:string;image?:ImageBitmap};
+export type Draft = {marks:Mark[];bookmarks:Record<number,string>};
 const blank:Draft={marks:[],bookmarks:{}};
 function draw(canvas:HTMLCanvasElement,marks:Mark[]) {
   const ctx=canvas.getContext("2d")!;
@@ -54,8 +56,107 @@ export function Editor({launch}:{launch:number}){
   const draft=history[cursor]!;
   const canvas=useRef<HTMLCanvasElement>(null),pending=useRef<Mark|undefined>(undefined),dimensions=useRef(new Map<number,Point>());
   const [zoom,scale]=useState(100);
-  const changed=!!(draft.marks.length||Object.keys(draft.bookmarks).length||header||footer);
+  const [previous,back]=useState<File[]>([]),[future,forward]=useState<File[]>([]);
+  function applyBase(next:File,mode="new"){
+    if(!file)return;
+    if(mode==="undo"){
+      forward([file,...future]);back(previous.slice(0,-1));
+    }else{
+      const stack=[...previous,file];
+      let bytes=stack.reduce((n,item)=>n+item.size,0);
+      while(stack.length>1&&(bytes>128000000||stack.length>10))bytes-=stack.shift()!.size;
+      back(stack);forward(mode==="redo"?future.slice(1):[]);
+    }
+    select(next);revise(true);crop([]);preview("");
+  }
+  const [entries,refresh]=useState<Entry[]>([]),[revised,revise]=useState(false);
+  const [auto,recover]=useState(false),[remember,recent]=useState(false);
+  const [margins,crop]=useState<number[]>([]),[selected,highlight]=useState(-1);
+  const [label,describe]=useState("");
+  const changed=!!(revised||draft.marks.length||Object.keys(draft.bookmarks).length||header||footer);
+  const recovery=useRef(crypto.randomUUID().replaceAll("-",""));
+  const chain=useRef(Promise.resolve());
+  const active=draft.marks[selected];
+  function changeMark(change:Partial<Mark>|null){
+    if(!active)return;
+    const marks=draft.marks.slice();
+    if(change){
+      const next={...active,...change};
+      const [w,h]=dimensions.current.get(next.page)!;
+      if(next.points.some(([x,y])=>x<0||x>w||y<0||y>h)){report("Keep marks inside the page.");return;}
+      marks[selected]=next;
+    }
+    else{marks.splice(selected,1);highlight(-1);}
+    commit({...draft,marks});
+  }
+  function transform(dx:number,dy:number,factor=1){
+    if(!active)return;
+    const [a,b]=active.points[0]!;
+    changeMark({points:active.points.map(([x,y])=>[a+(x-a)*factor+dx,b+(y-b)*factor+dy]),
+      size:Math.max(1,Math.min(180,active.size*factor))});
+  }
+  useEffect(()=>{if(open)void library("list").then(refresh).catch(e=>report(e.message));},[open]);
+  async function store(kind:Entry["kind"],id?:string){
+    if(!file)return;
+    const title=label.trim()||file.name;
+    const blob=kind==="signature"?await png(image!):kind==="recent"?file:
+      await pack(file,draft,page,header,footer,new Map(dimensions.current),kind==="template");
+    refresh(await library("store",{id,title:kind==="recent"||kind==="recovery"?file.name:title,kind},blob));
+    if(kind!=="recent"&&kind!=="recovery")report("Saved on this PC.");
+  }
+  function queue(kind:Entry["kind"],id?:string){
+    chain.current=chain.current.then(()=>store(kind,id)).catch(e=>report("Save failed. "+e.message));
+  }
+  useEffect(()=>{
+    if(!auto||!file||!count||!changed)return;
+    const id=setTimeout(()=>queue("recovery",recovery.current),900);
+    return ()=>clearTimeout(id);
+  },[auto,file,count,draft,header,footer,changed]);
+  async function restore(entry:Entry){
+    work(true);
+    try{
+      const data=await load(entry.id);
+      if(entry.kind==="signature"){
+        insert(await createImageBitmap(data));pick("Image");report("Drag to place the saved signature.");return;
+      }
+      if(entry.kind==="recent"){select(new File([data],entry.title,{type:"application/pdf"}));return;}
+      const saved=await unpack(data);
+      if(entry.kind==="template"){
+        if(!file||!count||changed)throw Error("Start with a clean PDF before applying a template.");
+        if(saved.draft.marks.some(m=>m.page>=count)||Object.keys(saved.bookmarks).some(i=>+i>=count))
+          throw Error("The template needs more pages.");
+        const dims=new Map(saved.dimensions);
+        for(const i of new Set(saved.draft.marks.map(m=>m.page))){
+          const img=await createImageBitmap(await processFile("scan-preview",file,{page:i,rules:{format:"pdf",kind:"document"}}));
+          const [w,h]=dims.get(i)!;
+          if(img.width!==w||img.height!==h){img.close();throw Error("The template page dimensions do not match.");}
+          img.close();dimensions.current.set(i,[w,h]);
+        }
+        commit(saved.draft);
+      }else{
+        select(saved.file);dimensions.current=new Map(saved.dimensions);
+        save([blank,saved.draft]);seek(1);go(saved.page);revise(true);
+      }
+      head(saved.header);foot(saved.footer);
+    }catch(e){report((e as Error).message);}finally{work(false);}
+  }
+  function savedList(showAssets:boolean){
+    return entries.filter(e=>showAssets===["signature","template"].includes(e.kind)).map(e=>
+      <div key={e.id} className="saved-entry">
+        <button onClick={()=>void restore(e)}><strong>{e.title}</strong><small>{e.kind} · {new Date(e.time*1000).toLocaleString()}</small></button>
+        <Button size="sm" variant="plain" aria-label={"Delete "+e.title} onClick={async()=>{
+          if(!confirm("Delete this saved copy from DocPack?"))return;
+          try{await chain.current;refresh(await library("remove",{id:e.id}));}catch(e){report((e as Error).message);}
+        }}>×</Button>
+      </div>);
+  }
   useEffect(()=>{if(launch)show(true);},[launch]);
+  useEffect(()=>{
+    if(!changed)return;
+    function warn(e:BeforeUnloadEvent){e.preventDefault();e.returnValue=true;}
+    window.addEventListener("beforeunload",warn);
+    return ()=>window.removeEventListener("beforeunload",warn);
+  },[changed]);
   function commit(next:Draft){
     const items=[...history.slice(0,cursor+1),next].slice(-101);
     save(items);seek(items.length-1);
@@ -70,7 +171,7 @@ export function Editor({launch}:{launch:number}){
   function reset(){
     if(changed&&!confirm("Discard this editing session? Downloaded copies will stay on disk."))return;
     select(undefined);preview("");total(0);save([blank]);seek(0);go(0);report("");head("");foot("");name("");type("");insert(undefined);scale(100);
-    dimensions.current.clear();
+    dimensions.current.clear();recover(false);back([]);forward([]);revise(false);crop([]);highlight(-1);describe("");recovery.current=crypto.randomUUID().replaceAll("-","");
   }
   useEffect(()=>{
     if(!file||!open)return;
@@ -108,6 +209,9 @@ export function Editor({launch}:{launch:number}){
         parts.push(png);layers.push([index,png.size]);
       }
       const bookmarks=Object.entries(draft.bookmarks).map(([i,t])=>[Number(i),t]);
+      if(!layers.length&&!bookmarks.length&&!header&&!footer){
+        download(file,file.name.replace(/\.pdf$/i,"")+"_edited.pdf");report("Copy ready.");return;
+      }
       const plan={layers,bytes:file.size,header,footer,bookmarks};
       if(encodeURIComponent(JSON.stringify(plan)).length>60000)throw Error("Save fewer pages or bookmarks in one pass.");
       const result=await processFile("edit",new Blob(parts),plan);
@@ -118,6 +222,7 @@ export function Editor({launch}:{launch:number}){
     if(!f||file)return;
     if(!/\.pdf$/i.test(f.name)||f.size>64000000){report("Choose one PDF up to 64 MB.");return;}
     select(f);
+    if(remember)void library("store",{kind:"recent",title:f.name},f).then(refresh).catch(e=>report(e.message));
   }
   return <>
     <Button variant="tinted" onClick={()=>show(true)}>Edit PDF</Button>
@@ -127,12 +232,14 @@ export function Editor({launch}:{launch:number}){
         {file&&<Button variant="plain" disabled={busy} onClick={reset}>Close file</Button>}
         <Button disabled={!changed||busy} onClick={()=>void exportCopy()}>Download edited PDF</Button></>}>
       <fieldset disabled={busy} className="wf ed" onKeyDown={e=>{
-        if((e.ctrlKey||e.metaKey)&&!(e.target instanceof HTMLInputElement)&&["z","y"].includes(e.key.toLowerCase())){
+        if((e.ctrlKey||e.metaKey)&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)&&["z","y"].includes(e.key.toLowerCase())){
           e.preventDefault();undo(e.shiftKey||e.key==="y"?1:-1);
         }
       }} onDragEnter={e=>{e.preventDefault();e.stopPropagation();}} onDragOver={e=>{e.preventDefault();e.stopPropagation();}}
         onDrop={e=>{e.preventDefault();e.stopPropagation();if(!busy)add(e.dataTransfer.files[0]);}}>
-      {!file?<label className="wf-empty">Drop a PDF here or choose a file<input type="file" accept=".pdf" onChange={e=>add(e.target.files?.[0])}/></label>:<>
+      {!file?<><label className="wf-empty">Drop a PDF here or choose a file<input type="file" accept=".pdf" onChange={e=>add(e.target.files?.[0])}/></label>
+        <label><input type="checkbox" checked={remember} onChange={e=>recent(e.target.checked)}/> Keep a local copy of PDFs opened here for recent files</label>
+        <div className="saved-list">{savedList(false)}</div></>:<>
         <div className="wf-actions">
           <Button disabled={!page} onClick={()=>go(page-1)}>Previous</Button>
           {page+1} / {count||"…"}
@@ -149,6 +256,7 @@ export function Editor({launch}:{launch:number}){
               el.width=e.currentTarget.naturalWidth;el.height=e.currentTarget.naturalHeight;
               dimensions.current.set(page,[el.width,el.height]);draw(el,marks);
             }}/>
+            {!!margins.length&&margins.some(Boolean)&&<div className="crop-guide" style={{left:margins[0]+"%",top:margins[1]+"%",right:margins[2]+"%",bottom:margins[3]+"%"}}/>}
             <canvas ref={canvas} aria-label="Draw on page" tabIndex={0}
               onPointerDown={e=>{
                 if(busy||!e.isPrimary||e.button!==0||!dimensions.current.has(page))return;
@@ -196,6 +304,35 @@ export function Editor({launch}:{launch:number}){
               {tool!=="Highlight"&&<label>Size · {size}<input type="range" min={1} max={tool==="Text"?96:18} value={size} onChange={e=>width(+e.target.value)}/></label>}
             </>}
             <p>{tool==="Text"?"Click where the text should start.":"Drag on the page to place a mark."} Marks are saved as an image layer. Use Redact to remove sensitive content.</p>
+            <Revision key={file.lastModified} file={file} page={page} locked={!!draft.marks.length} busy={work} report={report} crop={crop} apply={applyBase}/>
+            {(previous.length>0||future.length>0)&&<div className="wf-actions">
+              <Button disabled={!previous.length||!!draft.marks.length} size="sm" onClick={()=>applyBase(previous.at(-1)!,"undo")}>Undo PDF edit</Button>
+              <Button disabled={!future.length||!!draft.marks.length} size="sm" onClick={()=>applyBase(future[0]!,"redo")}>Redo PDF edit</Button>
+            </div>}
+            <details><summary>Edit marks</summary>
+              <select aria-label="Choose mark" value={selected} onChange={e=>{
+                const i=+e.target.value;highlight(i);if(i>=0)go(draft.marks[i]!.page);
+              }}><option value={-1}>Select a mark</option>{draft.marks.map((m,i)=><option key={i} value={i}>{i+1} · {m.tool} · Page {m.page+1}</option>)}</select>
+              {active&&<>
+                {active.tool==="Text"&&<input aria-label="Edit text" value={active.text} onChange={e=>changeMark({text:e.target.value})}/>}
+                {active.tool!=="Image"&&<input type="color" aria-label="Edit colour" value={active.ink} onChange={e=>changeMark({ink:e.target.value})}/>}
+                <div className="wf-actions">{([[-5,0,"←"],[0,-5,"↑"],[0,5,"↓"],[5,0,"→"]] as const).map(([x,y,t])=>
+                  <Button size="sm" key={t} onClick={()=>transform(x,y)}>{t}</Button>)}
+                  <Button size="sm" onClick={()=>transform(0,0,.9)}>Smaller</Button>
+                  <Button size="sm" onClick={()=>transform(0,0,1.1)}>Larger</Button>
+                  <Button size="sm" onClick={()=>changeMark(null)}>Remove mark</Button></div>
+              </>}
+            </details>
+            <details><summary>Save and resume</summary>
+              <p>Sessions and recovery include the whole PDF. Local copies remain on this PC until deleted.</p>
+              <input placeholder="Saved name" maxLength={100} value={label} onChange={e=>describe(e.target.value)}/>
+              <Button disabled={!count} onClick={()=>queue("session")}>Save session</Button>
+              <label><input type="checkbox" checked={auto} onChange={e=>recover(e.target.checked)}/>Automatic recovery for this file</label>
+              <Button disabled={!changed} onClick={()=>queue("template")}>Save markup template</Button>
+              <p>Templates include marks, bookmarks, headers and footers. Apply to pages of the same size.</p>
+              <Button disabled={!image} onClick={()=>queue("signature")}>Save selected image as signature</Button>
+              {savedList(true)}
+            </details>
             <details><summary>Bookmarks</summary>
               <input placeholder="Bookmark title" value={title} maxLength={100} onChange={e=>name(e.target.value)}/>
               <Button disabled={!title.trim()} onClick={()=>{commit({...draft,bookmarks:{...draft.bookmarks,[page]:title}});name("");}}>Bookmark page</Button>

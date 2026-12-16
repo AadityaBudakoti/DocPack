@@ -50,7 +50,7 @@ export interface OutputResult {
 }
 
 export interface Job {
-  preview?: { token: string; bytes: number; image: string } | null;
+  preview?: { token: string; bytes: number; image: string; before:number; original:string } | null;
   id: string;
   status: "running" | "done" | "failed" | "cancelled";
   stage: "starting" | "building" | "finishing" | "checking" | "saving" | "done";

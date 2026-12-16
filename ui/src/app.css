@@ -647,3 +647,14 @@ code,
 .ed-tools option{background:Canvas;color:CanvasText}
 @media(max-width:720px){.ed-layout{grid-template-columns:minmax(0,1fr)}.ed-tools{height:auto}.ed-scroll{height:40vh}}
 .dp-mark:focus{outline:3px solid #2d91fa!important;outline-offset:1px}
+.split-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.split-compare>div>div{max-height:36vh;overflow:auto}
+.saved-list{overflow:auto;max-height:34vh}
+.saved-entry{display:flex;align-items:center;gap:5px}
+.saved-entry>button:first-child{background:var(--lk-fill);color:inherit;font:inherit;text-align:left;display:grid;gap:3px;border:0;border-radius:9px;padding:9px;cursor:pointer;flex:1;overflow-wrap:anywhere}
+.saved-entry small{color:var(--lk-text-secondary)}
+.ed-tools input[type=checkbox]{width:auto}
+.ed-tools label{margin-block:6px}
+.ed-tools details{overflow-wrap:anywhere}
+.ed-page{overflow:hidden}
+.crop-guide{pointer-events:none;position:absolute;outline:2px solid #1766d6;box-shadow:0 0 0 200vmax #13223777}

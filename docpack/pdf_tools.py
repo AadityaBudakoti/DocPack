@@ -45,7 +45,7 @@ def check_pdf(data, edit=False):
             if flags["encrypted"]:
                 raise ValueError("Encrypted PDFs require the PDF workbench.")
             if edit and any(flags[k] for k in ("signed", "xfa", "portfolio")):
-                raise ValueError("Signed PDFs, XFA forms and portfolios cannot be stamped.")
+                raise ValueError("Signed PDFs, XFA forms and portfolios cannot be edited here.")
     except pikepdf.PasswordError:
         raise ValueError("This PDF is locked. Open it in the PDF workbench.") from None
 

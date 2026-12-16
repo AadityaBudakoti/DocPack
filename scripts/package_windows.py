@@ -42,8 +42,11 @@ def build(args):
         copy(Path("docpack/office/node_modules"), office / "node_modules")
     (root / "DocPack.bat").write_text(
         '@echo off\nsetlocal\ncd /d "%~dp0"\n"runtime\\python.exe" -B -m docpack %*\nif errorlevel 1 pause\n')
+    for title, flags in (("Install", ""), ("Unregister", " --unregister")):
+        (root / (title + ".bat")).write_text(
+            '@echo off\nsetlocal\ncd /d "%~dp0"\n"runtime\\python.exe" -B -m docpack.windows_setup' + flags + '\npause\n')
     args.output.mkdir(parents=True, exist_ok=True)
-    archive = args.output / f"DocPack-{edition}-Windows-x64-Preview-5.zip"
+    archive = args.output / f"DocPack-{edition}-Windows-x64-1.0.0-rc1.zip"
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=2) as z:
         for path in sorted(root.rglob("*")):
             if path.is_file():

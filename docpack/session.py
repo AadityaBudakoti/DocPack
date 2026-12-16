@@ -158,7 +158,7 @@ class Job:
 
 
 class Session:
-    def __init__(self, pool: WorkerPool | None = None) -> None:
+    def __init__(self, pool: WorkerPool | None = None, *, isolated=False) -> None:
         self.pool = pool or WorkerPool()
         self._pw_groups: dict[str, int] = {}
         self.sources: dict[str, Source] = {}
@@ -166,13 +166,14 @@ class Session:
         self.job: Job | None = None
         self._lock = threading.Lock()
         self._dest_registry = data_dir() / "folders.json"
-        self.scratch = data_dir() / "session"
+        self._scratch_name = "viewer-" + secrets.token_hex(16) if isolated else "session"
+        self.scratch = data_dir() / self._scratch_name
         self.wipe_scratch()  # private copies from a previous run
         sweep_temps(self._known_folders())
 
     def wipe_scratch(self) -> None:
         """Delete DocPack's private copies of dropped files (its own folder only)."""
-        if self.scratch.name == "session" and self.scratch.parent == data_dir():
+        if self.scratch.name == self._scratch_name and self.scratch.parent == data_dir():
             shutil.rmtree(long_path(self.scratch), ignore_errors=True)
 
     # ---- folders DocPack has written to (for cleaning up temp files after a crash) -----
@@ -186,7 +187,7 @@ class Session:
         folders = {str(p) for p in self._known_folders()}
         if str(folder) not in folders:
             folders.add(str(folder))
-            tmp = self._dest_registry.with_suffix(".tmp")
+            tmp = self._dest_registry.with_suffix("."+secrets.token_hex(6)+".tmp")
             tmp.write_text(json.dumps(sorted(folders)[-200:]), encoding="utf-8")
             os.replace(tmp, self._dest_registry)
 
@@ -560,8 +561,11 @@ class Session:
                     if not problems and options["review"] == "preview":
                         import base64
                         sample = self.pool.run(render.thumbnail, str(tmp), "pdf", pw, 0, 1100)
+                        original = self.pool.run(render.thumbnail, str(raw), "pdf", None, 0, 1100)
                         job.approved.clear()
                         job.preview = {"token": secrets.token_hex(12), "bytes": fin["bytes"],
+                                       "before": result["bytes_before"],
+                                       "original": base64.b64encode(original["png"]).decode("ascii"),
                                        "image": base64.b64encode(sample["png"]).decode("ascii")}
                         try:
                             deadline = time.monotonic() + 600

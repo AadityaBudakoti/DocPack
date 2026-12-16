@@ -269,6 +269,7 @@ const STAGES = [
 export function JobDialog() {
   const s = useStore();
   // Keep the last job around while the dialog animates closed.
+  const [zoom,setZoom]=useState(100);
   const [shown, setShown] = useState<Job | null>(s.job);
   useEffect(() => {
     if (s.job) setShown(s.job);
@@ -301,7 +302,7 @@ export function JobDialog() {
       onAfterClose={() => setShown(null)}
       title={title}
       description={running ? "Nothing is saved until every page has been checked." : undefined}
-      width={620}
+      width={j.preview?1020:620}
       footer={
         running ? (
           <Button variant="plain" magnetic={false} onClick={() => void s.cancelExport()}>
@@ -319,8 +320,16 @@ export function JobDialog() {
           {j.preview && <section>
             <h3>Review the compressed copy · {formatBytes(j.preview.bytes)}</h3>
             <p>Page 1 is shown below. All pages will be flattened. Links, forms, attachments and existing text layers will be removed. Check that the text is legible.</p>
-            <div style={{maxHeight:"38vh",overflow:"auto"}}>
-              <img alt="Compressed first page" src={"data:image/png;base64," + j.preview.image} style={{width:"100%"}}/>
+            <label>Zoom · {zoom}% <input type="range" min={100} max={350} value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>
+            <div className="split-compare">
+              {[j.preview.original,j.preview.image].map((src,i)=><div key={i}>
+                <strong>{i?"Compressed":"Original"} · {formatBytes(i?j.preview!.bytes:j.preview!.before)}</strong>
+                <div onScroll={e=>{
+                  const el=e.currentTarget,other=el.parentElement!.parentElement!.children[1-i]!.lastElementChild!;
+                  if(Math.abs(other.scrollTop-el.scrollTop)>1)other.scrollTop=el.scrollTop;
+                  if(Math.abs(other.scrollLeft-el.scrollLeft)>1)other.scrollLeft=el.scrollLeft;
+                }}><img alt={i?"Compressed first page":"Original first page"} src={"data:image/png;base64,"+src} style={{width:zoom+"%",maxWidth:"none"}}/></div>
+              </div>)}
             </div>
             <Button variant="filled" onClick={() => void post("/api/approve", {token:j.preview?.token})}>Save compressed copy</Button>
           </section>}

@@ -47,7 +47,7 @@ function pagesReducer(s: PagesState, a: PagesAction): PagesState {
 let keySeq = 0;
 const newKey = () => `p${++keySeq}`;
 
-// ---- thumbnails (module cache: object URLs live as long as the tab) ------------------------
+// ---- thumbnails (bounded cache of recent pages) ------------------------
 const thumbCache = new Map<string, Promise<Thumb>>();
 
 export interface Store {
@@ -365,6 +365,12 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
       if (!p) {
         p = api.thumb(src, index, width);
         thumbCache.set(k, p);
+        while(thumbCache.size>240){
+          const oldest=thumbCache.keys().next().value!;
+          const evicted=thumbCache.get(oldest)!;
+          thumbCache.delete(oldest);
+          void evicted.then(t=>setTimeout(()=>URL.revokeObjectURL(t.url),5000),()=>{});
+        }
         p.then(
           (t) => setBlank((b) => (b[`${src}:${index}`] === t.blank ? b : { ...b, [`${src}:${index}`]: t.blank })),
           () => thumbCache.delete(k),

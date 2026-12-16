@@ -30,7 +30,12 @@ def thumbnail(path: str, kind: str, password: str | None, index: int, width: int
             rot = page.get_rotation()
             if rot in (90, 270):
                 w = page.get_size()[1]
-            img = page.render(scale=width / max(w, 1), may_draw_forms=True).to_pil().convert("RGB")
+            scale = min(width / max(w, 1), 6400/max(1,*page.get_size()))
+            bitmap = page.render(scale=scale, may_draw_forms=True)
+            try:
+                img = bitmap.to_pil().convert("RGB")
+            finally:
+                bitmap.close()
         finally:
             doc.close()
     else:

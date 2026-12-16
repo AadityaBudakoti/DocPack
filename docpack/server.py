@@ -176,13 +176,17 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                     action = qs.get("action", ["run"])[0]
                     settings = json.loads(urllib.parse.unquote(self.headers.get("X-DocPack-Plan", "{}")))
                     length = int(self.headers.get("Content-Length", "0"))
-                    limit = 2 * MAX_INPUT if action in ("compare", "edit") else MAX_RESULT if action == "preview" else MAX_INPUT
+                    limit = 2 * MAX_INPUT if action in ("compare", "edit") else MAX_RESULT if action in ("preview", "library") else MAX_INPUT
                     if not isinstance(settings, dict) or not 0 < length <= limit:
                         raise ValueError("Check the file size and workflow settings.")
                     data = self.rfile.read(length)
                     if len(data) != length:
                         raise ValueError("The file was not completely received.")
-                    result = s.pool.run(execute, action, data, settings, timeout=240)
+                    if action == "library":
+                        from docpack.library import library
+                        result = library(settings["op"], settings, data)
+                    else:
+                        result = s.pool.run(execute, action, data, settings, timeout=240)
                 except (ValueError, WorkerFailed) as exc:
                     self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)[:240]})
                 except Exception:
@@ -327,18 +331,25 @@ def _existing(lock: Path) -> int | None:
     return None
 
 
-def serve(open_browser: bool = True, port: int = 0) -> int:
+def serve(open_browser: bool = True, port: int = 0, document: str | None = None) -> int:
     lock = data_dir() / "server.lock"
-    running = _existing(lock)
+    running = None if document else _existing(lock)
     if running:
         url = f"http://127.0.0.1:{running}/"
         print(f"DocPack is already running at {url}")
         if open_browser:
             webbrowser.open(url)
         return 0
-    httpd, ctx = create_server(port=port)
-    lock.write_text(json.dumps({"pid": os.getpid(), "port": ctx.port}), encoding="utf-8")
-    url = f"http://127.0.0.1:{ctx.port}/"
+    httpd, ctx = create_server(session=Session(isolated=True) if document else None, port=port)
+    if document:
+        if Path(document).suffix.lower() != ".pdf" or not ctx.session.add([document])["added"]:
+            ctx.session.pool.shutdown()
+            httpd.server_close()
+            print("Could not open this PDF. Try adding it from the workbench.")
+            return 1
+    else:
+        lock.write_text(json.dumps({"pid": os.getpid(), "port": ctx.port}), encoding="utf-8")
+    url = f"http://127.0.0.1:{ctx.port}/" + ("#view" if document else "")
     print(f"DocPack is running at {url}")
     print("Close this window (or press Ctrl+C) to stop it.")
     if open_browser:
@@ -353,7 +364,7 @@ def serve(open_browser: bool = True, port: int = 0) -> int:
         ctx.session.pool.shutdown()
         ctx.session.wipe_scratch()
         try:
-            if json.loads(lock.read_text(encoding="utf-8")).get("pid") == os.getpid():
+            if not document and json.loads(lock.read_text(encoding="utf-8")).get("pid") == os.getpid():
                 lock.unlink()
         except (OSError, ValueError):
             pass

@@ -143,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument("other")
     ui = sub.add_parser("ui", help="Open the workbench in your browser (default).")
     ui.add_argument("--no-browser", action="store_true")
+    ui.add_argument("--open", dest="document", help="Open a local PDF in its own viewer.")
     ui.add_argument("--port", type=int, default=0)
     m = sub.add_parser("merge", help="Merge PDFs and images, in the order given.")
     m.add_argument("files", nargs="+")
@@ -277,7 +278,7 @@ def main(argv: list[str] | None = None) -> int:
     if ns.cmd in (None, "ui"):
         from docpack.server import serve
 
-        return serve(open_browser=not getattr(ns, "no_browser", False), port=getattr(ns, "port", 0))
+        return serve(open_browser=not getattr(ns, "no_browser", False), port=getattr(ns, "port", 0), document=getattr(ns, "document", None))
 
     from docpack.session import ExportError, Session
 

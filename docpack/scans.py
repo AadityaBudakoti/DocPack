@@ -123,6 +123,9 @@ def edit(image, settings, rules):
                             math.ceil(right*image.width),math.ceil(bottom*image.height)))
     if angle:
         image = image.rotate(-angle, expand=True)
+    if settings.get("paper"):
+        gray = flatten_shadows(image).convert("L")
+        image = gray.point(lambda v: 255 if v >= 180 else max(0,(v-90)*2.83)).convert("RGB")
     if settings.get("shadow"):
         image = flatten_shadows(image)
     if settings.get("deskew"):

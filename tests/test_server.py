@@ -53,7 +53,8 @@ class ServerTests(unittest.TestCase):
             with urllib.request.urlopen(req, timeout=20) as r:
                 return r.status, r.read(), dict(r.headers)
         except urllib.error.HTTPError as e:
-            return e.code, e.read(), dict(e.headers)
+            with e:
+                return e.code, e.read(), dict(e.headers)
 
     def j(self, *a, **k):
         code, body, _ = self.call(*a, **k)
@@ -74,6 +75,18 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.j("/api/process?action=inspect",raw=data)[1]["pages"],1)
         self.assertEqual(self.call("/api/process?action=preview",raw=data)[1][:4],b"\x89PNG")
         self.assertEqual(self.call("/api/process?action=compare",raw=data,headers={"X-DocPack-Plan":'{"split":0}'})[0],400)
+
+    def test_library_round_trip(self):
+        url = "/api/process?action=library"
+        def request(op, body=b".", **settings):
+            return self.call(url, raw=body, headers={"X-DocPack-Plan":json.dumps(dict(op=op, **settings))})
+        self.assertEqual(self.call(url, raw=b".", token=False)[0], 403)
+        status, saved, _ = request("store", b"session", title="Draft", kind="session")
+        self.assertEqual(status, 200)
+        key = json.loads(saved)[0]["id"]
+        self.assertEqual(request("load", id=key)[1], b"session")
+        self.assertEqual(request("remove", id=key)[1], b"[]")
+        self.assertEqual(request("load", id=key)[0], 400)
 
     def test_conversions(self):
         path = "/api/convert?from=md&to=pptx"
