@@ -110,7 +110,7 @@ function FileRow({ src }: { src: Source }) {
           {src.pages.length && src.size ? " · " : ""}
           {formatBytes(src.size)}
           {src.pages.length > 0 && used !== src.pages.length && !problem && !src.needs_password && (!signed || included) && ` · ${used} on the workbench`}
-          {src.uploaded && " · dropped in (private copy, deleted when DocPack closes)"}
+          {src.uploaded && " · temporary copy on this PC"}
         </div>
 
         {problem && (

@@ -197,7 +197,7 @@ export function App() {
             <motion.div className="dp-dropveil__box lk-glass" initial={{ scale: 0.94 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 22 }}>
               <IconPlus size={28} />
               <strong>Drop to add</strong>
-              <span className="dp-muted">Dropped files are copied into DocPack's private folder for this session. Use Add files to work on them in place.</span>
+              <span className="dp-muted">DocPack keeps a temporary copy on this PC until you stop the app.</span>
             </motion.div>
           </motion.div>
         )}

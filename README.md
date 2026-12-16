@@ -10,7 +10,7 @@ DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github
 
 ## Install on Windows
 
-Download **DocPack-Setup-1.0.0.exe** from the [release files](https://github.com/AadityaBudakoti/DocPack/releases) when available. This Complete build includes English and Hindi OCR and the Office rendering runtime. It is unsigned. Check the SHA-256 digest against the release manifest before running it.
+Download **DocPack-Setup-1.0.1.exe** from the [release files](https://github.com/AadityaBudakoti/DocPack/releases) when available. This Complete build includes English and Hindi OCR and the Office rendering runtime. It is unsigned. Check the SHA-256 digest against the release manifest before running it.
 
 Setup defaults to the current user. You can select another folder or choose all users with administrator permission. Leave **Create a desktop shortcut** checked for a desktop icon. **Open in DocPack** adds a PDF command in Explorer. Windows Settings → Apps → Default apps lets you select DocPack for PDFs.
 

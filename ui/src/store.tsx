@@ -225,24 +225,22 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
     [receive, toast],
   );
 
+  const picker = useRef<HTMLInputElement>(null);
   const addViaPicker = useCallback(async () => {
-    setAdding(true);
-    try {
-      report(await api.pickFiles());
-    } catch (e) {
-      toast({ kind: "error", title: "Couldn't add files", description: msg(e) });
-    } finally {
-      setAdding(false);
-    }
-  }, [api, report, toast]);
+    if (!adding) picker.current?.click();
+  }, [adding]);
 
   const addDropped = useCallback(
     async (files: File[]) => {
       setAdding(true);
       try {
-        for (const f of files) report(await api.upload(f));
-      } catch (e) {
-        toast({ kind: "error", title: "Couldn't add a dropped file", description: msg(e) });
+        for (const file of files) {
+          try {
+            report(await api.upload(file));
+          } catch (error) {
+            toast({kind:"error", title:"Could not add " + file.name, description:msg(error)});
+          }
+        }
       } finally {
         setAdding(false);
       }
@@ -584,5 +582,13 @@ export function StoreProvider({ api, children }: { api: Api; children: ReactNode
     [api, sources, sourceOrder, pages, hist.past.length, hist.future.length, selection, select, addViaPicker, addDropped, adding, unlock, includeSigned, setSignedChoice, removeSource, clearAll, rotate, removePages, movePages, blank, thumb, blankKeys, mode, splitBy, ranges, perRange, every, outName, outDir, pickOutDir, imagePage, bookmarks, target, marks, ocr, compress, scrubInfo, scrubAttachments, scrubScripts, lockOn, lockSame, lockPw, lockPw2, sharedLockSource, lockedSources, lockProblem, cleanable, setMode, buildSpec, job, startExport, downloads, stopped],
   );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>
+    <input ref={picker} hidden type="file" multiple
+      accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic,.heif,.bmp,.gif"
+      onChange={event=>{
+        const files=Array.from(event.currentTarget.files ?? []);
+        event.currentTarget.value="";
+        if(files.length) void addDropped(files);
+      }}/>
+    {children}</Ctx.Provider>;
 }

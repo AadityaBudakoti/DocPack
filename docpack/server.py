@@ -222,7 +222,7 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                 except ValueError:
                     n = 0
                 if n <= 0 or n > MAX_UPLOAD:
-                    self._json(HTTPStatus.BAD_REQUEST, {"error": "That file is empty or too large to drop in. Use Add files instead."})
+                    self._json(HTTPStatus.BAD_REQUEST, {"error": "Select a non-empty file up to 2 GB."})
                     return
                 try:
                     self._json(HTTPStatus.OK, s.upload(qs.get("name", ["dropped"])[0], self.rfile, n))

@@ -49,7 +49,7 @@ def build(args):
                     "/out:"+str((root/"DocPack.exe").resolve()), str(Path("packaging/Launcher.cs").resolve())],check=True)
     subprocess.run([str((root/"DocPack.exe").resolve()), "--self-test"], check=True, timeout=120)
     args.output.mkdir(parents=True, exist_ok=True)
-    archive = args.output / f"DocPack-{edition}-Windows-x64-1.0.0.zip"
+    archive = args.output / f"DocPack-{edition}-Windows-x64-1.0.1.zip"
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=2) as z:
         for path in sorted(root.rglob("*")):
             if path.is_file():
