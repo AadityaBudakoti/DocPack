@@ -85,9 +85,15 @@ jobs:
         run: npm ci --ignore-scripts --prefix docpack/office
 
       - name: Install Inno Setup
+        # The same version as local builds, from the official archive, whatever the runner image ships.
         run: |
-          choco install innosetup --version $env:INNO_VERSION --allow-downgrade -y --no-progress
-          "ISCC=${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" >> $env:GITHUB_ENV
+          $setup = "build/innosetup-$env:INNO_VERSION.exe"
+          Invoke-WebRequest "https://files.jrsoftware.org/is/6/innosetup-$env:INNO_VERSION.exe" -OutFile $setup
+          if ((Get-AuthenticodeSignature $setup).Status -ne "Valid") { throw "The Inno Setup download is not validly signed" }
+          $dir = Join-Path $env:RUNNER_TEMP "InnoSetup"
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER /DIR=`"$dir`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Inno Setup install failed with $($p.ExitCode)" }
+          "ISCC=$dir\ISCC.exe" >> $env:GITHUB_ENV
 
       - name: Build the Complete and Standard stages
         run: |
