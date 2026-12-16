@@ -10,7 +10,7 @@ DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github
 
 ## Install on Windows
 
-Download the latest **DocPack-Setup** installer from [Releases](https://github.com/AadityaBudakoti/DocPack/releases/latest). It is the Complete build, with English and Hindi OCR and the Office rendering runtime. The installer is not code-signed yet, so Windows SmartScreen may warn you the first time. Choose **More info → Run anyway** only after checking that the file's SHA-256 digest matches the one on the release page.
+Download the latest **DocPack-Setup** installer from [Releases](https://github.com/AadityaBudakoti/DocPack/releases/latest). It is the Complete build, with English and Hindi OCR and the Office rendering runtime. Releases are built by GitHub Actions from this repository. See the [code signing policy](CODE_SIGNING_POLICY.md) for how they are signed. Until signing is approved, Windows SmartScreen may warn you the first time. Choose **More info → Run anyway** only after checking that the file's SHA-256 digest matches the one in `SHA256SUMS.txt` on the release page.
 
 Setup defaults to the current user. You can select another folder or choose all users with administrator permission. Leave **Create a desktop shortcut** checked for a desktop icon. **Open in DocPack** adds a PDF command in Explorer. Windows Settings → Apps → Default apps lets you select DocPack for PDFs.
 
@@ -208,6 +208,10 @@ docs/               design records: design.md (Phase 1), phase-2.md, document-wo
 ## Developing and releasing
 
 See **[GUIDE.md](GUIDE.md#developing)** for tests and the UI build, and **[packaging/README.md](packaging/README.md)** for Windows releases and signing.
+
+## Code signing policy
+
+Windows releases follow the [code signing policy](CODE_SIGNING_POLICY.md). Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## License
 
