@@ -14,12 +14,33 @@ Double-click a thumbnail or focus it and press Enter. Left and Up show the previ
 
 Select **Clean up** and then **Save cleaned copy** to apply the selected options. The current page order and rotations are kept.
 
-Open **Convert** in the header and choose a file up to 64 MB. The browser downloads the result. On the command line, run `python -m docpack convert notes.md --to pptx`.
+Open **Convert** in the header to add files or a folder. Choose up to four conversion steps per file. Use **Apply to all** for the same input type, then **Run workflow**. Review results individually or download the batch as a ZIP. Each batch accepts 200 files up to 64 MB each, with a combined output limit of 160 MB.
+
+The same window includes **Mark pages**, **Inspect** and **Compare**. Watermarks are visible labels and offer no redaction. Inspection reports PDF properties without running embedded code. Compare checks page images and selectable text, excluding metadata and attachments. Small changes below the rendering resolution can go undetected.
+
+Open **Saved workflows** to save settings on this computer, including any watermark text. File names, document contents and passwords are excluded. Only presets matching the selected file type and tool appear. Stop prevents further work and discards late results. A worker already processing a document may finish in the background.
+
+### Conversion formats
 
 - PDF to Markdown or text extracts selectable text. PDF to PowerPoint creates one slide image per page.
-- PowerPoint to PDF, Markdown or text extracts slide text in order. Images and slide layouts are omitted.
+- Complete includes a local LibreOffice renderer for DOCX, XLSX, PPTX and ODT to PDF. Fonts, bullets, page breaks and print areas may differ. Standard uses reflowed text or tables. PowerPoint to Markdown and text extracts slide text only.
+- PDF to DOCX reconstructs editable text and detected tables. PDF to Excel creates a worksheet per ruled table. Markdown with page images includes rendered pages and selectable text in a ZIP. Scans need OCR before extracting text.
+- Convert between Markdown, DOCX, EPUB, HTML, ODT, reStructuredText and LaTeX. Document conversions can omit images, links and embedded markup. LaTeX input is parsed without running TeX.
+- XLSX, CSV, TSV and flat JSON tables support up to 200,000 cells. Use one visible sheet for data extraction. Replace formulas with values. Spreadsheet-like expressions are escaped in delimited exports.
 - Markdown and plain text can become PDFs or PowerPoint files. Use a line containing `---` between slides. PDF rendering supports basic headings and paragraphs with a limited font character set.
 - PNG, JPEG, WebP and BMP images can be converted to PNG, JPEG, WebP or PDF.
+
+### Command line
+
+```sh
+python -m docpack convert invoice.pdf --to docx
+python -m docpack workflow notes --from md --steps docx,pdf --numbers --watermark Draft --recursive -d copies
+python -m docpack workflow report.pdf --preset "Review copy" -d copies
+python -m docpack inspect original.pdf
+python -m docpack compare original.pdf revised.pdf
+```
+
+For layout rendering from source, use Node 26 and run `npm ci --ignore-scripts --prefix docpack/office` once. The portable Complete build includes these components. See [workflow design](docs/document-workflows.md) for the failure cases and limits.
 
 ## What it does
 

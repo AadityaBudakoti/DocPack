@@ -581,3 +581,26 @@ code,
 .dp-presets button {cursor:pointer;font-size:12px}
 .dp-presets button[aria-pressed=true] {background:#255d55;color:white}
 .dp-size-limit {display:block; margin:8px 0; width:100%; box-sizing:border-box}
+.wf {display:grid;gap:14px;min-width:0;max-height:62vh;overflow:auto;padding:3px}
+.wf-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.wf-empty {padding:40px 24px;border:1px dashed var(--lk-text-secondary);border-radius:16px;text-align:center}
+.wf-empty h3 {margin:0}
+.wf p,.wf small {color:var(--lk-text-secondary);font-size:13px}
+.wf-layout {display:grid;grid-template-columns:minmax(200px, 34%) minmax(0,1fr);gap:16px}
+.wf-list,.wf-detail {overflow:auto;min-width:0;max-height:44vh;padding:4px;overflow-wrap:anywhere}
+.wf-list button {display:grid;text-align:left;gap:4px;width:100%;border:1px solid transparent;border-radius:10px;padding:11px;font:inherit;color:inherit;background:none;cursor:pointer}
+.wf-list button[aria-pressed=true] {background:var(--lk-fill);border-color:var(--lk-text-secondary)}
+.wf-list strong {font-size:14px}
+.wf-detail fieldset {display:grid;gap:12px;justify-items:start;border:0;margin:0;padding:10px 0;min-width:0}
+.wf input:not([type=file]),.wf select,.wf-actions>button:not([class]) {max-width:100%;font:inherit;color:inherit;background:var(--lk-fill);border:0;border-radius:8px;padding:7px 10px}
+.wf select option {color:var(--lk-text);background:var(--lk-bg)}
+.wf details,.wf-detail label:has(.dp-input) {width:100%}
+.wf summary {cursor:pointer;font-weight:600}
+.wf-preview {background:var(--lk-fill);padding:14px;border-radius:12px}
+.wf-preview img {display:block;max-width:100%;margin:10px auto}
+.wf-preview pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+@media(max-width:680px){.wf-layout{grid-template-columns:1fr}.wf-list{max-height:16vh}.wf-detail{max-height:none}.wf .lk-seg{max-width:100%;overflow:auto}}
+
+.wf-fact {display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--lk-fill);font-size:13px}
+.wf-fact strong {flex-shrink:0}
+.wf-fact span {text-align:right;overflow-wrap:anywhere}

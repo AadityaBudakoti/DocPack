@@ -12,6 +12,7 @@
     "sync-lib": "node scripts/sync-lib.mjs"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "motion": "^15.0.1",
     "radix-ui": "^1.8.2",
     "react": "^19.3.1",
