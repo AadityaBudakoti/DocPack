@@ -80,27 +80,44 @@ def build(args):
                         str(stamp)], check=True)
     sign(args, root / "DocPack.exe")
     subprocess.run([str((root/"DocPack.exe").resolve()), "--self-test"], check=True, timeout=120)
-    args.output.mkdir(parents=True, exist_ok=True)
     Path("packaging/version.iss").write_text(f'#define AppVersion "{__version__}"\n', encoding="utf8")
-    archive = args.output / f"DocPack-{edition}-Windows-x64-{__version__}.zip"
-    with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=2) as z:
+    if not args.skip_archive:
+        archive(args, edition)
+
+
+def archive(args, edition):
+    """Zip a finished stage. Run separately after replacing DocPack.exe with a signed copy."""
+    root = args.stage / ("DocPack-" + edition)
+    if not (root / "DocPack.exe").is_file():
+        raise ValueError(f"Build the {edition} stage first.")
+    args.output.mkdir(parents=True, exist_ok=True)
+    target = args.output / f"DocPack-{edition}-Windows-x64-{__version__}.zip"
+    with zipfile.ZipFile(target, "x", zipfile.ZIP_DEFLATED, compresslevel=2) as z:
         for path in sorted(root.rglob("*")):
             if path.is_file():
                 z.write(path, path.relative_to(args.stage))
-    with zipfile.ZipFile(archive) as z:
+    with zipfile.ZipFile(target) as z:
         if z.testzip():
             raise ValueError("Archive verification failed.")
-    print(archive, archive.stat().st_size)
+    print(target, target.stat().st_size)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     for name in ("embedded", "stage", "output", "node", "node-license"):
-        parser.add_argument("--"+name, type=Path, required=not name.startswith("node"))
+        parser.add_argument("--"+name, type=Path, required=name in ("stage", "output"))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--skip-archive", action="store_true", help="Build and self-test the stage but don't zip it.")
+    mode.add_argument("--archive-only", choices=("Complete", "Standard"), help="Zip a stage that was built earlier.")
     parser.add_argument("--sign-thumbprint", help="SHA-1 thumbprint of a code signing certificate in the Windows store.")
     parser.add_argument("--signtool", default="signtool.exe")
     parser.add_argument("--timestamp", default=TIMESTAMP)
     opts = parser.parse_args()
+    if opts.archive_only:
+        archive(opts, opts.archive_only)
+        sys.exit()
+    if not opts.embedded:
+        parser.error("--embedded is required to build a stage.")
     if bool(opts.node) != bool(opts.node_license):
         parser.error("Supply both --node and --node-license for Complete.")
     build(opts)
