@@ -42,11 +42,14 @@ def build(args):
         copy(Path("docpack/office/node_modules"), office / "node_modules")
     (root / "DocPack.bat").write_text(
         '@echo off\nsetlocal\ncd /d "%~dp0"\n"runtime\\python.exe" -B -m docpack %*\nif errorlevel 1 pause\n')
-    for title, flags in (("Install", ""), ("Unregister", " --unregister")):
-        (root / (title + ".bat")).write_text(
-            '@echo off\nsetlocal\ncd /d "%~dp0"\n"runtime\\python.exe" -B -m docpack.windows_setup' + flags + '\npause\n')
+    import subprocess
+    import os
+    csc = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    subprocess.run([str(csc), "/nologo", "/target:winexe", "/win32icon:"+str(Path("packaging/docpack.ico").resolve()),
+                    "/out:"+str((root/"DocPack.exe").resolve()), str(Path("packaging/Launcher.cs").resolve())],check=True)
+    subprocess.run([str((root/"DocPack.exe").resolve()), "--self-test"], check=True, timeout=120)
     args.output.mkdir(parents=True, exist_ok=True)
-    archive = args.output / f"DocPack-{edition}-Windows-x64-1.0.0-rc1.zip"
+    archive = args.output / f"DocPack-{edition}-Windows-x64-1.0.0.zip"
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=2) as z:
         for path in sorted(root.rglob("*")):
             if path.is_file():

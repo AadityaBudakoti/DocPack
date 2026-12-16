@@ -80,6 +80,27 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 library("load",dict(id="../other"),b"")
 
+    def test_interrupted_drop(self):
+        from docpack.session import Session, ExportError
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as tmp, patch("docpack.session.data_dir", return_value=Path(tmp)):
+            session = Session(Mock())
+            with self.assertRaises(ExportError):
+                session.upload("scan.pdf", io.BytesIO(b"part"), 100)
+            self.assertFalse(list(session.scratch.iterdir()))
+
+    def test_partial_library_item(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("docpack.library.data_dir",return_value=Path(tmp)):
+            entry = dict(kind="session",title="Keep",id="a"*32)
+            library("store",entry,b"saved")
+            folder = Path(tmp)/"editor"
+            (folder/("b"*32+".bin")).write_bytes(b"{}")
+            self.assertEqual(json.loads(library("list",{},b""))[0]["title"],"Keep")
+            path = folder/(entry["id"]+".bin")
+            path.write_bytes(path.read_bytes()[:-1])
+            with self.assertRaises(ValueError):
+                library("load",entry,b"")
+
     def test_separate_viewers(self):
         from docpack.session import Session
         from unittest.mock import Mock

@@ -116,6 +116,7 @@ export function App() {
           <Editor launch={launch.edit}/>
           <Prepare launch={launch.prepare}/>
           <Convert launch={launch.convert}/>
+          <a className="manual-link" href="/manual" target="_blank" rel="noopener noreferrer">User manual</a>
           <Button variant="plain" aria-label="Keyboard shortcuts" onClick={()=>shortcuts(true)}>?</Button>
           <Dialog open={help} onOpenChange={shortcuts} title="Keyboard shortcuts">
             <div className="wf"><h3>Page grid</h3>
@@ -208,7 +209,7 @@ export function App() {
         open={confirmStop}
         onOpenChange={setConfirmStop}
         title="Stop DocPack?"
-        description={s.job?.status === "running" ? "The export in progress will stop and nothing from it will be saved." : "This closes DocPack. Your files on the workbench aren't saved anywhere."}
+        description={s.job?.status === "running" ? "The export in progress will stop and nothing from it will be saved." : "This closes DocPack. Unsaved work will be lost. Your downloads and saved sessions will stay on disk."}
         width={420}
         footer={
           <>

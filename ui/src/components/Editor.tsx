@@ -96,16 +96,17 @@ export function Editor({launch}:{launch:number}){
       size:Math.max(1,Math.min(180,active.size*factor))});
   }
   useEffect(()=>{if(open)void library("list").then(refresh).catch(e=>report(e.message));},[open]);
-  async function store(kind:Entry["kind"],id?:string){
+  async function store(kind:Entry["kind"],id:string|undefined,snapshot:Map<number,Point>){
     if(!file)return;
     const title=label.trim()||file.name;
     const blob=kind==="signature"?await png(image!):kind==="recent"?file:
-      await pack(file,draft,page,header,footer,new Map(dimensions.current),kind==="template");
+      await pack(file,draft,page,header,footer,snapshot,kind==="template");
     refresh(await library("store",{id,title:kind==="recent"||kind==="recovery"?file.name:title,kind},blob));
     if(kind!=="recent"&&kind!=="recovery")report("Saved on this PC.");
   }
   function queue(kind:Entry["kind"],id?:string){
-    chain.current=chain.current.then(()=>store(kind,id)).catch(e=>report("Save failed. "+e.message));
+    const snapshot=new Map(dimensions.current);
+    chain.current=chain.current.then(()=>store(kind,id,snapshot)).catch(e=>report("Save failed. "+e.message));
   }
   useEffect(()=>{
     if(!auto||!file||!count||!changed)return;
@@ -134,6 +135,9 @@ export function Editor({launch}:{launch:number}){
         }
         commit(saved.draft);
       }else{
+        const info=JSON.parse(await (await processFile("readiness",saved.file,{rules:{kind:"document",format:"pdf"}})).text());
+        if(info.format!=="pdf"||info.encrypted||info.signed||saved.page>=info.pages||
+          saved.draft.marks.some(m=>m.page<0||m.page>=info.pages))throw Error("This session cannot be restored.");
         select(saved.file);dimensions.current=new Map(saved.dimensions);
         save([blank,saved.draft]);seek(1);go(saved.page);revise(true);
       }

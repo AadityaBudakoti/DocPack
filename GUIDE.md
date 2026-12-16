@@ -1,5 +1,7 @@
 # DocPack guide
 
+For step-by-step workflows and setup instructions, open **User manual** in DocPack.
+
 ## The workflow
 
 1. **Add files.** Drop PDFs or images onto the window, or click **Add files…** to use the Windows file picker. Each file gets a coloured dot, and its pages appear in the grid in that colour.
@@ -9,7 +11,7 @@
    - **R** or **Shift+R** rotates. **Delete** removes. **Ctrl+A** selects all. **Ctrl+Z** and **Ctrl+Y** undo and redo.
    - Pages that look blank get a marker. Use **Remove blank pages** to drop them all at once.
 4. **Export.**
-   - **One PDF** (merge) saves everything in the grid as one PDF (`<name>_merged_<date>.pdf`).
+   - **Merge** (merge) saves everything in the grid as one PDF (`<name>_merged_<date>.pdf`).
    - **Split** works on the first file and offers four options. *Ranges* takes something like `1-3, 5, 8-end` and validates it as you type. *Every N pages*, *One per page* and *By bookmark* are the other three.
    - **Clean up** works when the grid holds one PDF with its pages unchanged. It saves `<name>_clean.pdf` with the same pages, keeping forms, links, bookmarks, tags and page labels.
    - Set the **Before saving** options (see below).

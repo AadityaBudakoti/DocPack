@@ -225,14 +225,18 @@ class Session:
         folder.mkdir(parents=True, exist_ok=True)
         dest = folder / sanitize_name(os.path.basename(name) or "dropped-file")
         remaining = length
-        with open(long_path(dest), "xb") as f:
-            while remaining > 0:
-                chunk = stream.read(min(1024 * 1024, remaining))
-                if not chunk:
-                    raise ExportError("The upload was cut off.")
-                f.write(chunk)
-                remaining -= len(chunk)
-        res = self.add([str(dest)])
+        try:
+            with open(long_path(dest), "xb") as f:
+                while remaining > 0:
+                    chunk = stream.read(min(1024 * 1024, remaining))
+                    if not chunk:
+                        raise ExportError("The upload was cut off.")
+                    f.write(chunk)
+                    remaining -= len(chunk)
+            res = self.add([str(dest)])
+        except Exception:
+            shutil.rmtree(long_path(folder), ignore_errors=True)
+            raise
         for a in res["added"]:
             self.sources[a["id"]].uploaded = True
             a["uploaded"] = True
@@ -562,7 +566,7 @@ class Session:
                         import base64
                         sample = self.pool.run(render.thumbnail, str(tmp), "pdf", pw, 0, 1100)
                         original = self.pool.run(render.thumbnail, str(raw), "pdf", None, 0, 1100)
-                        job.approved.clear()
+                        job.approved = threading.Event()
                         job.preview = {"token": secrets.token_hex(12), "bytes": fin["bytes"],
                                        "before": result["bytes_before"],
                                        "original": base64.b64encode(original["png"]).decode("ascii"),

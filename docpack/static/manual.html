@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocPack • User manual</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f7;color:#202637;font:16px/1.6 "Segoe UI",sans-serif}main{max-width:1100px;margin:auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:42px;padding:40px 24px}nav{position:sticky;top:30px;align-self:start;display:grid;gap:9px;font-size:14px}a{color:#a52143;text-decoration-thickness:1px;text-underline-offset:3px}nav a{text-decoration:none}a:hover{text-decoration:underline}strong,b{font-weight:650}section{scroll-margin-top:24px;background:white;border:1px solid #e6e6ec;border-radius:18px;padding:32px 40px;margin-bottom:22px}h1,h2,h3{line-height:1.18;letter-spacing:-.025em;margin:0 0 12px}h1{font-size:38px}h2{font-size:30px}h3{font-size:19px;margin-top:24px}small{display:block;color:#aa2042;letter-spacing:.13em;font-size:12px;font-weight:700;text-transform:uppercase;margin-bottom:16px}p,ol,ul{margin:10px 0}li{padding:3px 0}ol,ul{padding-left:22px}aside{border-left:3px solid #d63d5a;background:#fff2f2;padding:12px 16px;margin:18px 0}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:9px 6px;border-bottom:1px solid #ddd;vertical-align:top}td:first-child{width:32%;font-weight:600}kbd,code{font: .93em Consolas,monospace;overflow-wrap:anywhere}kbd{background:#eeeef2;padding:2px 5px;border-radius:4px}
+@media(max-width:760px){main{display:block;padding:12px}nav{position:static;margin:14px 8px 24px;gap:6px}section{padding:22px}}
+@page{size:A4;margin:18mm}
+@media print{body{background:white;font-size:11pt;line-height:1.5}nav{display:none}main{display:block;padding:0}section{border:0;margin:0;padding:0;break-before:page}section:first-child{break-before:auto}h1{font-size:27pt}h2{font-size:23pt}h3{font-size:14pt}aside{break-inside:avoid}tr{break-inside:avoid}}
+</style>
+<main><nav aria-label="Contents"><strong>DocPack 1.0</strong>
+<a href="#start">01 &nbsp; Your first PDF</a><a href="#pages">02 &nbsp; Pages and navigation</a><a href="#edit">03 &nbsp; Editing and forms</a><a href="#privacy">04 &nbsp; Privacy and redaction</a><a href="#prepare">05 &nbsp; Scans and submissions</a><a href="#convert">06 &nbsp; Conversion and review</a><a href="#recover">07 &nbsp; Saving and recovery</a><a href="#help">08 &nbsp; Setup and troubleshooting</a>
+<p>Use Ctrl + F to search the manual or Ctrl + P to print it.</p></nav>
+<article>
+<section id="start"><small>DocPack &nbsp; / &nbsp; User manual &nbsp; / &nbsp; 01</small>
+<h1>Your first PDF</h1>
+<p>Start with two photos or a pair of short PDFs. In a few steps you can combine them, check the order and save a copy.</p>
+<ol><li>Open <b>DocPack</b> from the Start menu or desktop. The workbench opens in your browser. It runs locally and works offline.</li>
+<li>Choose <b>Add files</b> or drag the files onto the home screen. Wait for their page thumbnails to appear.</li>
+<li>Drag a page to move it. Double-click a thumbnail to read the page. Press <kbd>Esc</kbd> to go back.</li>
+<li>Choose <b>Merge</b>. Check the proposed filename and output folder. Use <b>Change…</b> to pick another folder.</li>
+<li>Select <b>Make PDF</b>. Wait for the result, then open the saved file and check its pages.</li></ol>
+<aside><strong>Where did my copy go?</strong> The workbench displays its destination before export. Edit PDF, Prepare and Convert use your browser’s download settings. Press <kbd>Ctrl + J</kbd> to see recent downloads.</aside>
+<h3>Which tool should I use?</h3>
+<table><tr><td>Organise PDFs</td><td>Combine, split, rotate, compress, recognise text, protect or redact pages.</td></tr>
+<tr><td>Edit PDF</td><td>Fill forms, replace supported text, add notes, crop pages or reopen a saved session.</td></tr>
+<tr><td>Prepare</td><td>Clean scans, resize photos and signatures or check an upload limit.</td></tr>
+<tr><td>Convert</td><td>Change formats, apply a watermark, inspect a document or compare two revisions.</td></tr></table>
+<p>Each tool has its own file list. To continue in another tool, save a copy and open that copy there.</p></section>
+<section id="pages"><small>DocPack &nbsp; / &nbsp; 02</small><h2>Pages and navigation</h2>
+<h3>Read and arrange pages</h3>
+<p>Double-click a page to open the viewer. Use the page number box to jump to a page. Zoom in and drag to read fine print. Search looks for selectable text. If the page is a scan, follow the <a href="#prepare">OCR instructions</a> first.</p>
+<table><tr><th>In the page grid</th><th>Action</th></tr>
+<tr><td>Ctrl + click</td><td>Select separate pages. Shift + click selects a range.</td></tr>
+<tr><td>Ctrl + A</td><td>Select all pages.</td></tr>
+<tr><td>Alt + ← or →</td><td>Move the selection through the document.</td></tr>
+<tr><td>R or Shift + R</td><td>Rotate the selection in either direction.</td></tr>
+<tr><td>Delete</td><td>Remove selected pages from the working copy.</td></tr>
+<tr><td>Ctrl + Z / Ctrl + Y</td><td>Undo or redo a page change.</td></tr>
+<tr><td>Enter</td><td>Open the focused page.</td></tr>
+<tr><th>In the viewer</th><th>Action</th></tr>
+<tr><td>Arrow keys</td><td>Change pages. Click the page first if a text box has focus.</td></tr>
+<tr><td>Ctrl + F</td><td>Find matching pages. Use Next match to continue.</td></tr>
+<tr><td>Ctrl + scroll</td><td>Zoom. Use Fit page to reset.</td></tr></table>
+<h3>Split a file</h3>
+<p>Select <b>Split</b> and choose ranges, groups of a fixed size, one file per page or top-level bookmarks. For example, <code>1-3, 6, 8-end</code> skips pages 4, 5 and 7. Review the list of output files before saving.</p>
+<aside><b>Blank and duplicate pages are suggestions.</b> Compare faint handwriting, dates and signatures before removing anything. Two forms can look nearly identical while containing different information.</aside></section>
+<section id="edit"><small>DocPack &nbsp; / &nbsp; 03</small><h2>Editing and forms</h2>
+<p>Open <b>Edit PDF</b> and choose one unsigned, unprotected PDF up to 64 MB. Apply any cropping or form edits before adding drawings.</p>
+<h3>Fill a form</h3>
+<ol><li>Expand <b>Forms, text and crop</b> and choose <b>Read form fields</b>.</li>
+<li>Enter the values, check boxes and select options. Review fields marked with an asterisk.</li>
+<li>Choose <b>Apply fields</b>. Check each page. Save the PDF and reopen it to confirm the values.</li></ol>
+<p>Static forms have no interactive fields. You can add a text mark where a handwritten answer would go. Dynamic XFA forms, form scripts and some specialised controls are unsupported.</p>
+<h3>Change text or crop a page</h3>
+<p>Choose the current page or all pages. Enter an exact, case-sensitive phrase and its replacement. This works with single runs of plain ASCII text in supported standard fonts. Wider replacements are rejected. Custom fonts, scanned words and text split across runs can be skipped.</p>
+<p>Move the crop sliders to frame the visible page. Select <b>Apply crop</b>. Use <b>Undo PDF edit</b> to step back before adding marks.</p>
+<h3>Place a note, signature or bookmark</h3>
+<ul><li>Select <b>Text</b>, enter a line, choose the size and click the starting position. For a highlight, underline, arrow or drawing, drag across the page.</li>
+<li>For a signature, choose <b>Image</b>, select a PNG or JPEG and drag a rectangle. A signature image does not digitally sign a PDF.</li>
+<li>Use <b>Edit marks</b> to choose a mark, move it, resize it or remove it. With the page focused, use Ctrl + Z and Ctrl + Y for mark history.</li>
+<li>Under <b>Bookmarks</b>, enter a title for the current page. For repeating text, expand <b>Headers and footers</b>. Use <code>{page} / {pages}</code> for numbering.</li></ul>
+<p>Choose <b>Download edited PDF</b>. New marks become a rendered layer in the PDF. Save a session as well if you want to edit them later.</p></section>
+<section id="privacy"><small>DocPack &nbsp; / &nbsp; 04</small><h2>Privacy and redaction</h2>
+<aside><b>Use Redact to remove private information.</b> Cropping, painting over text, replacing words and adding a watermark can leave the original content in the file.</aside>
+<h3>Make a redacted copy</h3>
+<ol><li>Open a single PDF in the main workbench. Keep the original page order and rotations. Select <b>Clean up</b>, then <b>Redact</b>.</li>
+<li>Drag a box over each private detail, leaving a small margin. Check captions, headers, repeated fields, images and the backs of scans.</li>
+<li>Use <b>Find sensitive details</b> or search for a phrase. Click an outlined suggestion to cover it. Recognition can miss text or flag unrelated numbers.</li>
+<li>Click a black box to select it. Adjust with the arrow keys, resize with Shift + arrows or remove with Delete.</li>
+<li>Review every page. Choose <b>Done</b>, then <b>Save cleaned copy</b>. Open the exported copy and check it at high zoom before sharing.</li></ol>
+<p>Redaction rebuilds pages as images. Existing text layers, links, interactive fields and attachments are removed. Earlier PDFs, drafts and saved sessions remain on your computer. Remove those copies separately if needed.</p>
+<h3>Clean or protect a document</h3>
+<p>For routine cleanup, select the options you need before saving. Removing hidden information can change archival status. Removing attachments can discard supporting evidence. Preserve your original.</p>
+<p>When password protection is enabled, confirm the password and keep it somewhere safe. If a file is already locked, open it in the workbench and enter the correct password. Keep signed originals intact. Changes to signed content can affect its validity.</p>
+<h3>What stays on this computer?</h3>
+<p>Processing runs locally. Files dropped onto the grid can create temporary working copies. Stop DocPack using its power button when finished. Downloads, saved drafts and templates persist independently.</p></section>
+<section id="prepare"><small>DocPack &nbsp; / &nbsp; 05</small><h2>Scans and submissions</h2>
+<h3>Make English or Hindi scans searchable</h3>
+<p>Open the scan in the workbench. Enable <b>Make scans searchable</b> and export a new PDF. Open that copy and search for a known word. Pages with existing selectable text may be skipped. Verify names, numbers and Hindi characters against the image.</p>
+<h3>Meet a PDF size limit</h3>
+<p>Enter the portal’s maximum under <b>File size limit (KB)</b>. If compression requires flattening the PDF, inspect the original and compressed first page. Zoom and scroll to compare fine details. Choose <b>Save compressed copy</b> only if the result is legible.</p>
+<p>Check the remaining pages after saving. If the target is impossible, split the document where permitted or check whether the portal accepts a larger file.</p>
+<h3>Prepare a photograph or signature</h3>
+<ol><li>Open <b>Prepare</b> and add your files. Select each file to choose its own rules.</li>
+<li>Choose a dated preset or <b>Custom</b>. For a photo, enter the required format, pixel dimensions and size limits. One KB means 1,000 bytes. A blank limit is unrestricted.</li>
+<li>Drag on the original image to crop. Fit preserves the full image with white margins. Fill can trim the edges. Use PNG for transparent black ink.</li>
+<li>Try straightening text or reducing paper shadows. Grayscale paper removal can erase faint ink or coloured stamps. Review both copies.</li>
+<li>Use <b>Check originals</b> first. Then choose <b>Prepare copy</b> or <b>Prepare all</b>. Check the count before downloading the ZIP. Only successful copies are included.</li></ol>
+<aside>Preparation accepts up to 50 files, each up to 64 MB. PDF cleanup applies to every page and requires flattening. Signed and protected PDFs are excluded. Check the current portal instructions yourself, especially background, framing and signature requirements.</aside></section>
+<section id="convert"><small>DocPack &nbsp; / &nbsp; 06</small><h2>Conversion and review</h2>
+<h3>Convert files or a folder</h3>
+<ol><li>Choose <b>Convert</b>. Drop files into the dialog or choose <b>Add folder</b>.</li>
+<li>Select a file and choose a supported output format. Available formats depend on the input. For example, choose Markdown for a PDF you want to edit as plain text.</li>
+<li>For a repeated conversion, use <b>Apply to all</b> on matching input types. A workflow can have up to four steps.</li>
+<li>Select <b>Run workflow</b>. Review each result, then download individual files or the ZIP. Check skipped and failed rows separately.</li></ol>
+<p>A batch accepts up to 200 files of up to 64 MB each. Combined results are limited to 160 MB. Split large folders into smaller groups. Saved workflows retain settings and any watermark text.</p>
+<h3>Choose the right output</h3>
+<p>Text conversion may lose columns, typography and graphics. For scanned pages, run OCR before extracting text. The Complete edition includes the Office rendering runtime. External resources, embedded objects, hidden sheets and formulas can prevent rendering. Use a separate reviewed copy with embedded resources and fixed values if appropriate.</p>
+<h3>Compare two revisions</h3>
+<p>Choose <b>Compare</b>. Add the earlier PDF first and the revision second. Click <b>Compare PDFs</b>. Select <b>View changes</b> for a modified page. The original appears on the left and the revision on the right. The coloured areas show pixel changes.</p>
+<p>Page shifts can highlight most of a page. Fine differences may fall below the preview resolution. Download the report for all changed pages. Comparison excludes attachments and metadata.</p>
+<h3>Inspect or mark a file</h3>
+<p>Use <b>Inspect</b> for document properties, forms, fonts and attachments. This inventory cannot detect every security issue. Use <b>Mark pages</b> to add visible watermarks or page numbers.</p></section>
+<section id="recover"><small>DocPack &nbsp; / &nbsp; 07</small><h2>Saving and recovery</h2>
+<p>There are two ways to keep your work. Download the finished PDF to share it. Save an editor session if you want to adjust the marks later.</p>
+<h3>Save an editable draft</h3>
+<ol><li>In <b>Edit PDF</b>, apply pending form changes and open <b>Save and resume</b>.</li>
+<li>Enter a descriptive name and select <b>Save session</b>. Wait for confirmation.</li>
+<li>To continue later, open <b>Edit PDF</b> with no file loaded. Select your saved draft. If another file is active, save it first and choose <b>Close file</b>.</li></ol>
+<h3>Recover after a crash</h3>
+<p>Enable <b>Automatic recovery for this file</b> before editing. After a short pause, DocPack saves a snapshot of the current editor copy. Reopen <b>Edit PDF</b> and choose the latest recovery entry by timestamp. Review it before downloading.</p>
+<p>Recovery excludes unfinished strokes, pending form entries, undo history and the main page grid. An interruption can lose the latest change. Save explicit checkpoints for important work.</p>
+<h3>Reuse a signature or template</h3>
+<p>Select an image in the editor and choose <b>Save selected image as signature</b>. To reuse it, open another document, pick the saved signature and drag to place it.</p>
+<p>A template preserves marks, images, bookmarks, headers and footers. Start with a clean PDF containing the required pages at matching dimensions. Check alignment on every page before exporting.</p>
+<aside><b>Local storage is unencrypted.</b> Recent files and recovery are opt-in. Sessions, recent files and recovery snapshots include complete documents. The editor library holds up to 100 entries, each up to 96 MB. Use × beside an entry to delete it. Uninstalling keeps these files under <code>%LOCALAPPDATA%\DocPack\editor</code>.</aside></section>
+<section id="help"><small>DocPack &nbsp; / &nbsp; 08</small><h2>Setup and troubleshooting</h2>
+<h3>Install on Windows</h3>
+<p>Run <b>DocPack-Setup-1.0.0.exe</b>. Choose the current account for a personal installation. An all-users installation requires administrator access. Choose the destination folder, then leave <b>Create a desktop shortcut</b> selected if you want the icon on your desktop.</p>
+<p>Open DocPack from Start or the desktop. To make DocPack your PDF viewer, choose it for <code>.pdf</code> in Windows Settings under Apps → Default apps. Installation preserves your existing default. The optional <b>Open in DocPack</b> action may appear under <b>Show more options</b> in Explorer.</p>
+<p>For portable use, extract the entire ZIP before opening <b>DocPack.exe</b>. Keep its runtime and document folders together.</p>
+<h3>Common problems</h3>
+<table><tr><td>No window appears</td><td>Check your browser tabs. Run DocPack.bat from the application folder for diagnostic output. If files are missing, reinstall or extract the complete archive.</td></tr>
+<tr><td>The tab was closed</td><td>Launch DocPack again to reopen the workbench. A closed tab can lose unsaved edits. Use saved sessions for important work.</td></tr>
+<tr><td>A PDF won’t open</td><td>Try the main workbench for password-protected files. For readable but damaged files, try Rebuild PDF structure in the editor. Missing data cannot be recreated.</td></tr>
+<tr><td>Export failed</td><td>Check free space, destination permissions and whether the source changed. Close any app locking the file. Retry with a smaller batch.</td></tr>
+<tr><td>Lost desktop icon</td><td>Open the installation folder, right-click DocPack.exe and choose Send to → Desktop (create shortcut). On Windows 11, use Show more options first.</td></tr></table>
+<h3>Update or uninstall</h3>
+<p>Save your work and stop DocPack using its power button before updating. Use <b>Uninstall DocPack</b> in Start or Windows Installed apps to remove the installed program. Portable copies are separate. Your downloads and saved library remain on disk.</p></section>
+</article></main></html>

@@ -658,3 +658,4 @@ code,
 .ed-tools details{overflow-wrap:anywhere}
 .ed-page{overflow:hidden}
 .crop-guide{pointer-events:none;position:absolute;outline:2px solid #1766d6;box-shadow:0 0 0 200vmax #13223777}
+.manual-link{color:inherit;font-weight:600;font-size:14px;text-underline-offset:4px;padding:6px}.manual-link:hover{color:var(--lk-text-secondary)}

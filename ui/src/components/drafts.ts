@@ -28,6 +28,17 @@ export async function unpack(data:Blob){
   const length=Number(await data.slice(0,8).text());
   if(!length||length>12000000)throw Error("Invalid draft.");
   const meta=JSON.parse(await data.slice(8,8+length).text()) as Stored;
+  if(!Array.isArray(meta.sizes)||!meta.sizes.length||meta.sizes.some(n=>!Number.isSafeInteger(n)||n<0)||
+     !Number.isInteger(meta.page)||meta.page<0||!Array.isArray(meta.marks)||!Array.isArray(meta.dimensions)||
+     typeof meta.name!=="string"||typeof meta.header!=="string"||typeof meta.footer!=="string")
+    throw Error("Invalid saved session.");
+  const dims=new Map(meta.dimensions);
+  for(const mark of meta.marks){
+    const dim=dims.get(mark.page);
+    if(!dim||dim.some(n=>!Number.isInteger(n)||n<1||n>1200)||!mark.points.length||
+       mark.asset>=meta.sizes.length-1||mark.asset< -1||!Number.isInteger(mark.asset))
+      throw Error("Incomplete saved mark.");
+  }
   let pos=8+length;
   const parts=meta.sizes.map(size=>data.slice(pos,pos+=size));
   if(pos!==data.size)throw Error("Incomplete draft.");

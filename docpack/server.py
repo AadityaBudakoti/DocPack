@@ -58,7 +58,11 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
             return bool(tok) and secrets.compare_digest(tok, ctx.token)
 
         def _send(self, status: int, body: bytes, ctype: str, extra: dict[str, str] | None = None) -> None:
+            if status >= 400:
+                self.close_connection = True
             self.send_response(status)
+            if self.close_connection:
+                self.send_header("Connection", "close")
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
@@ -115,6 +119,9 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
             path, qs = url.path, urllib.parse.parse_qs(url.query)
             if path in ("/", "/index.html"):
                 self._static("index.html", "text/html; charset=utf-8")
+                return
+            if path == "/manual":
+                self._static("manual.html", "text/html; charset=utf-8")
                 return
             if path == "/app.js":
                 self._static("app.js", "application/javascript; charset=utf-8")
@@ -281,9 +288,11 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                     self._json(HTTPStatus.OK, {"job": s.start_export(body.get("spec") or {})})
                 elif path == "/api/approve":
                     job = s.job
-                    if not job or not job.preview or body.get("token") != job.preview["token"]:
+                    approval = job.approved if job else None
+                    preview = job.preview if job else None
+                    if not approval or not preview or body.get("token") != preview["token"]:
                         raise ExportError("That preview has expired.")
-                    job.approved.set()
+                    approval.set()
                     self._json(HTTPStatus.OK, {"ok": True})
                 elif path == "/api/cancel":
                     s.cancel()
@@ -302,7 +311,7 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                 self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             except WorkerFailed as exc:
                 self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(exc)})
-            except (TypeError, ValueError) as exc:
+            except (TypeError, ValueError, KeyError, IndexError, AttributeError) as exc:
                 self._json(HTTPStatus.BAD_REQUEST, {"error": f"Invalid request ({exc})."})
 
     return Handler
@@ -331,24 +340,40 @@ def _existing(lock: Path) -> int | None:
     return None
 
 
+def _startup_guard(path):
+    from contextlib import ExitStack
+    stack = ExitStack()
+    if os.name == "nt":
+        import msvcrt
+        handle = stack.enter_context(path.open("a+b"))
+        handle.seek(0)
+        try:
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        except OSError:
+            stack.close()
+            raise RuntimeError("Another DocPack window is starting. Try again in a moment.") from None
+    return stack
+
+
 def serve(open_browser: bool = True, port: int = 0, document: str | None = None) -> int:
     lock = data_dir() / "server.lock"
-    running = None if document else _existing(lock)
-    if running:
-        url = f"http://127.0.0.1:{running}/"
-        print(f"DocPack is already running at {url}")
-        if open_browser:
-            webbrowser.open(url)
-        return 0
-    httpd, ctx = create_server(session=Session(isolated=True) if document else None, port=port)
-    if document:
-        if Path(document).suffix.lower() != ".pdf" or not ctx.session.add([document])["added"]:
-            ctx.session.pool.shutdown()
-            httpd.server_close()
-            print("Could not open this PDF. Try adding it from the workbench.")
-            return 1
-    else:
-        lock.write_text(json.dumps({"pid": os.getpid(), "port": ctx.port}), encoding="utf-8")
+    with _startup_guard(lock.with_suffix(".startup")):
+        running = None if document else _existing(lock)
+        if running:
+            url = f"http://127.0.0.1:{running}/"
+            print(f"DocPack is already running at {url}")
+            if open_browser:
+                webbrowser.open(url)
+            return 0
+        httpd, ctx = create_server(session=Session(isolated=True) if document else None, port=port)
+        if document:
+            if Path(document).suffix.lower() != ".pdf" or not ctx.session.add([document])["added"]:
+                ctx.session.pool.shutdown()
+                httpd.server_close()
+                print("Could not open this PDF. Try adding it from the workbench.")
+                return 1
+        else:
+            lock.write_text(json.dumps({"pid": os.getpid(), "port": ctx.port}), encoding="utf-8")
     url = f"http://127.0.0.1:{ctx.port}/" + ("#view" if document else "")
     print(f"DocPack is running at {url}")
     print("Close this window (or press Ctrl+C) to stop it.")

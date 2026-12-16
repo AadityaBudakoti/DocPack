@@ -8,13 +8,15 @@
 
 DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github.com/AadityaBudakoti/CacheFlow) (disk cleanup plus Tidy). It runs on Windows first, and Linux and macOS work from the command line. It is open source.
 
-## Windows 1.0 release candidate
+## Install on Windows
 
-Extract the full Windows archive. Start **DocPack.bat** for portable use. Complete bundles the additional Office rendering runtime. Standard is smaller. Keep the console open while using the workbench.
+Download **DocPack-Setup-1.0.0.exe** from the [release files](https://github.com/AadityaBudakoti/DocPack/releases) when available. This Complete build includes English and Hindi OCR and the Office rendering runtime. It is unsigned. Check the SHA-256 digest against the release manifest before running it.
 
-For a per-user installation, run **Install.bat** from the extracted folder. It copies DocPack into `%LOCALAPPDATA%\Programs\DocPack` and registers **Open in DocPack** in Explorer. Some Windows versions show this under **Show more options**. You can choose DocPack for PDFs in Windows Default apps. Setup leaves the existing default unchanged. Each document opened this way starts a separate local viewer. Stop each instance with its power button.
+Setup defaults to the current user. You can select another folder or choose all users with administrator permission. Leave **Create a desktop shortcut** checked for a desktop icon. **Open in DocPack** adds a PDF command in Explorer. Windows Settings → Apps → Default apps lets you select DocPack for PDFs.
 
-To uninstall, choose another default viewer first, stop DocPack, run **Unregister.bat** in the installed folder and remove the installed folder. Setup will refuse to overwrite an existing installation. Saved drafts and settings stay in `%LOCALAPPDATA%\DocPack` until you delete them.
+For portable use, extract a complete ZIP and open **DocPack.exe**. Standard omits the extra Office rendering runtime. Run **DocPack.bat** for console diagnostics. A browser tab connects to the local app. Use the power button to stop it when finished.
+
+Read the [user manual](ui/public/manual.html) offline from Start or the **User manual** link in DocPack. The printable PDF is available separately. Before updating, save any open documents and stop the app. Remove installed copies through Installed apps or **Uninstall DocPack**. Your saved library remains in `%LOCALAPPDATA%\DocPack`. Use an empty folder when moving from a preview installation.
 
 ## Viewing and converting files
 

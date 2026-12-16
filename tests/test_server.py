@@ -76,6 +76,13 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.call("/api/process?action=preview",raw=data)[1][:4],b"\x89PNG")
         self.assertEqual(self.call("/api/process?action=compare",raw=data,headers={"X-DocPack-Plan":'{"split":0}'})[0],400)
 
+    def test_manual_and_stale_approval(self):
+        status, body, headers = self.call("/manual",token=False)
+        self.assertEqual(status,200)
+        self.assertIn(b"Your first PDF",body)
+        self.assertNotIn(self.ctx.token.encode(),body)
+        self.assertEqual(self.call("/api/approve",dict(token="expired"))[0],400)
+
     def test_library_round_trip(self):
         url = "/api/process?action=library"
         def request(op, body=b".", **settings):

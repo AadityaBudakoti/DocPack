@@ -1,4 +1,6 @@
 """Opt-in local editor storage. Keep blob identifiers independent of filenames."""
+import hashlib
+import math
 import json
 import os
 import re
@@ -14,7 +16,13 @@ LIMIT = 96 * 1024 * 1024
 
 def item(path):
     with path.open("rb") as f:
-        return json.loads(f.readline(4096))
+        meta = json.loads(f.readline(4096))
+        if (not isinstance(meta,dict) or meta.get("id") != path.stem or
+                meta.get("kind") not in ("session","signature","recent","template","recovery") or
+                not isinstance(meta.get("title"),str) or
+                type(meta.get("time")) not in (float,int) or not math.isfinite(meta["time"])):
+            raise ValueError("Invalid library entry.")
+        return meta
 
 
 def library(op, opts, data):
@@ -27,8 +35,13 @@ def library(op, opts, data):
         path = root / (key + ".bin")
         if op == "load":
             with path.open("rb") as f:
-                f.readline(4096)
-                return f.read(LIMIT)
+                meta = json.loads(f.readline(4096))
+                raw = f.read(LIMIT+1)
+                if (not isinstance(meta,dict) or not raw or len(raw)>LIMIT or
+                        meta.get("id") != key or ("sha256" in meta and
+                        hashlib.sha256(raw).hexdigest() != meta["sha256"])):
+                    raise ValueError("This saved copy is incomplete. Try a different snapshot.")
+                return raw
         if op == "remove":
             path.unlink(missing_ok=True)
         elif op == "store":
@@ -40,7 +53,7 @@ def library(op, opts, data):
                 raise ValueError("Save a session smaller than 96 MB.")
             if not path.exists() and len(list(root.glob("*.bin"))) >= 100:
                 raise ValueError("Remove an unused entry first.")
-            meta = dict(id=key, kind=kind, title=title, time=time.time())
+            meta = dict(id=key, kind=kind, title=title, time=time.time(), sha256=hashlib.sha256(data).hexdigest())
             tmp = root / (secrets.token_hex(16)+".tmp")
             try:
                 with tmp.open("xb") as f:
@@ -56,7 +69,10 @@ def library(op, opts, data):
         entries = []
         for path in root.glob("*.bin"):
             try:
-                entries.append(item(path))
-            except (OSError, ValueError):
-                continue
+                entry = item(path)
+                entry.pop("sha256",None)
+                entries.append(entry)
+            except (OSError, ValueError, OverflowError, RecursionError):
+                if re.fullmatch("[a-f0-9]{32}",path.stem):
+                    entries.append(dict(id=path.stem,kind="session",title="Unreadable saved copy",time=0))
         return json.dumps(sorted(entries, key=lambda v: -v["time"])).encode()
