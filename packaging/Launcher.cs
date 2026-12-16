@@ -6,7 +6,6 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("DocPack")]
 [assembly: AssemblyCompany("Aaditya Budakoti")]
 [assembly: AssemblyProduct("DocPack")]
-[assembly: AssemblyVersion("1.0.2.0")]
 
 class DocPack {
     [STAThread]

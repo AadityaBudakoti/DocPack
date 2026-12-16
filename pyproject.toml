@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docpack"
-version = "1.0.2"
-description = "Offline PDF workbench: merge, split, reorder and rotate with every page verified. Originals are never changed."
+dynamic = ["version"]
+description = "Offline PDF workbench: organise, compress, redact, OCR, edit, convert and prepare documents without uploading them. Every export is verified and originals are never changed."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["pikepdf>=10.18.4,<11", "pypdfium2>=5.10,<6", "Pillow>=10.0", "tesserocr==2.13.0", "python-pptx>=1.0.2,<2", "reportlab>=4.2,<6", "openpyxl>=3.1,<4", "defusedxml>=0.7", "pdfplumber>=0.11.7,<0.12", "pypandoc_binary==1.17", "XlsxWriter>=3.2,<4"]
@@ -20,4 +20,7 @@ docpack = "docpack.__main__:main"
 include = ["docpack*"]
 
 [tool.setuptools.package-data]
-docpack = ["static/*", "tessdata/*", "office/*.mjs", "office/*.json"]
+docpack = ["static/*", "tessdata/*", "office/*.mjs", "office/*.json", "presets.json"]
+
+[tool.setuptools.dynamic]
+version = {attr = "docpack.__version__"}

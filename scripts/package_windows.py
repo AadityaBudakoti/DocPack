@@ -3,7 +3,13 @@ import argparse
 from pathlib import Path
 import shutil
 import sys
+import tempfile
 import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from docpack import __version__  # noqa: E402  The only place the version is written.
+
+TIMESTAMP = "http://timestamp.digicert.com"
 
 
 def copy(src, dst):
@@ -13,7 +19,25 @@ def copy(src, dst):
         shutil.copy2(src, dst)
 
 
+def version_parts():
+    parts = __version__.split(".")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        raise ValueError(f"Use a MAJOR.MINOR.PATCH version in docpack/__init__.py, not {__version__!r}.")
+    return parts
+
+
+def sign(args, path):
+    """Sign with a certificate from the Windows certificate store, chosen by SHA-1 thumbprint."""
+    if not args.sign_thumbprint:
+        return
+    import subprocess
+    subprocess.run([args.signtool, "sign", "/fd", "sha256", "/sha1", args.sign_thumbprint,
+                    "/tr", args.timestamp, "/td", "sha256", str(path)], check=True)
+    subprocess.run([args.signtool, "verify", "/pa", str(path)], check=True)
+
+
 def build(args):
+    version_parts()
     edition = "Complete" if args.node else "Standard"
     root = args.stage / ("DocPack-" + edition)
     root.mkdir(parents=True, exist_ok=False)
@@ -45,11 +69,20 @@ def build(args):
     import subprocess
     import os
     csc = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-    subprocess.run([str(csc), "/nologo", "/target:winexe", "/win32icon:"+str(Path("packaging/docpack.ico").resolve()),
-                    "/out:"+str((root/"DocPack.exe").resolve()), str(Path("packaging/Launcher.cs").resolve())],check=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        stamp = Path(tmp) / "Version.cs"
+        stamp.write_text("using System.Reflection;\n"
+                         f'[assembly: AssemblyVersion("{__version__}.0")]\n'
+                         f'[assembly: AssemblyFileVersion("{__version__}.0")]\n'
+                         f'[assembly: AssemblyInformationalVersion("{__version__}")]\n', encoding="utf8")
+        subprocess.run([str(csc), "/nologo", "/target:winexe", "/win32icon:"+str(Path("packaging/docpack.ico").resolve()),
+                        "/out:"+str((root/"DocPack.exe").resolve()), str(Path("packaging/Launcher.cs").resolve()),
+                        str(stamp)], check=True)
+    sign(args, root / "DocPack.exe")
     subprocess.run([str((root/"DocPack.exe").resolve()), "--self-test"], check=True, timeout=120)
     args.output.mkdir(parents=True, exist_ok=True)
-    archive = args.output / f"DocPack-{edition}-Windows-x64-1.0.2.zip"
+    Path("packaging/version.iss").write_text(f'#define AppVersion "{__version__}"\n', encoding="utf8")
+    archive = args.output / f"DocPack-{edition}-Windows-x64-{__version__}.zip"
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=2) as z:
         for path in sorted(root.rglob("*")):
             if path.is_file():
@@ -64,6 +97,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     for name in ("embedded", "stage", "output", "node", "node-license"):
         parser.add_argument("--"+name, type=Path, required=not name.startswith("node"))
+    parser.add_argument("--sign-thumbprint", help="SHA-1 thumbprint of a code signing certificate in the Windows store.")
+    parser.add_argument("--signtool", default="signtool.exe")
+    parser.add_argument("--timestamp", default=TIMESTAMP)
     opts = parser.parse_args()
     if bool(opts.node) != bool(opts.node_license):
         parser.error("Supply both --node and --node-license for Complete.")
