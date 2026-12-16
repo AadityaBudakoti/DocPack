@@ -85,10 +85,11 @@ jobs:
         run: npm ci --ignore-scripts --prefix docpack/office
 
       - name: Install Inno Setup
-        # The same version as local builds, from the official archive, whatever the runner image ships.
+        # The same version as local builds, from Inno Setup's official releases, whatever the runner image ships.
         run: |
           $setup = "build/innosetup-$env:INNO_VERSION.exe"
-          Invoke-WebRequest "https://files.jrsoftware.org/is/6/innosetup-$env:INNO_VERSION.exe" -OutFile $setup
+          $tag = "is-" + $env:INNO_VERSION.Replace(".", "_")
+          Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/$tag/innosetup-$env:INNO_VERSION.exe" -OutFile $setup
           if ((Get-AuthenticodeSignature $setup).Status -ne "Valid") { throw "The Inno Setup download is not validly signed" }
           $dir = Join-Path $env:RUNNER_TEMP "InnoSetup"
           $p = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER /DIR=`"$dir`"" -Wait -PassThru
