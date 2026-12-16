@@ -121,3 +121,14 @@ npm run preview:file  # single-file preview with the mock API -> ui/dist-preview
 The React components are vendored from [AadityaBudakoti/react](https://github.com/AadityaBudakoti/react) into `ui/vendor/lib`. Run `node scripts/sync-lib.mjs <path-to-react-repo>` to update them.
 
 CI runs the tests on Windows with Python 3.11, 3.12 and 3.13, and on Linux. It also rebuilds the UI and fails if `docpack/static` doesn't match the source.
+
+## Releasing
+
+The version lives only in `docpack/__init__.py`. `pyproject.toml`, the Windows launcher, the installer and the ZIP names all read it, and `tests/test_version.py` fails if it's typed anywhere else. To release:
+
+1. Change `__version__`, run the tests and merge to `main`.
+2. Tag the commit `v<version>` and push the tag. The release workflow builds both editions, signs them through SignPath once that's set up, and creates a draft release. See [packaging/README.md](packaging/README.md).
+3. Approve the two signing requests in SignPath, attach the printed manual, check the draft and publish it.
+
+Built-in submission presets live in `docpack/presets.json`. Add a new entry for each new exam or recruitment cycle, with a stable link to the official source, the date you checked it (`checked`) and the date the application window closes (`until`). Older entries move to *Past application windows* by themselves.
+

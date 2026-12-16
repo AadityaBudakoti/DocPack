@@ -4,7 +4,7 @@ import {post} from "../api";
 import {allocate,download,downloadAll,processFile,typeOf} from "./workflow";
 
 type Rules = {kind:string;format:string;width?:number;height?:number;minKB?:number;maxKB?:number;maxPages?:number;
-  note?:string;url?:string;preferred?:boolean;minWidth?:number;maxWidth?:number;minHeight?:number;maxHeight?:number};
+  note?:string;url?:string;checked?:string;until?:string;expired?:boolean;preferred?:boolean;minWidth?:number;maxWidth?:number;minHeight?:number;maxHeight?:number};
 type Settings = {preset:string;rules:Rules;rotate:number;fit:string;brightness:number;contrast:number;sharpness:number;
   crop?:number[];paper?:boolean;shadow?:boolean;deskew?:boolean;trim?:boolean;white?:boolean;ink?:boolean;transparent?:boolean;flatten?:boolean};
 type Catalog = {presets:Record<string,Rules>;saved:Record<string,Rules>};
@@ -65,6 +65,9 @@ export function Prepare({launch}:{launch:number}) {
   const running=useRef<AbortController|null>(null);
   const row=rows[index],opts=row?.settings,rules=opts?.rules;
   const presets={...catalog.presets,...catalog.saved};
+  const names=Object.keys(presets);
+  const groups:[string,string[]][]=[["Current",names.filter(k=>!presets[k]?.expired)],
+    ["Past application windows",names.filter(k=>!!presets[k]?.expired)]];
   const pdf=row?.info?.format==="pdf" || (!!row&&!row.info&&typeOf(row.file)==="pdf");
   const finished=rows.filter(r=>r.result);
   const patch=(i:number,change:Partial<Row>)=>setRows(old=>old.map((r,k)=>k===i?{...r,...change}:r));
@@ -183,14 +186,17 @@ export function Prepare({launch}:{launch:number}) {
               <Button disabled={page===0} onClick={()=>turn(page-1)}>Previous</Button>{page+1} / {row.info.pages}
               <Button disabled={page>=row.info.pages-1} onClick={()=>turn(page+1)}>Next</Button></div>}
             {!pdf&&<p>Drag on the original to crop. {opts.crop&&<Button variant="plain" disabled={busy} onClick={()=>edit({crop:undefined})}>Reset crop</Button>}</p>}
-            {rules.note&&<p>{rules.note} <a href={rules.url} target="_blank" rel="noreferrer">Official guide</a></p>}
+            {builtIn&&rules.expired&&<p className="prep-past"><strong>Past application window.</strong> This preset closed on {rules.until}. Use it only if the current notice has the same rules.</p>}
+            {rules.note&&<p>{rules.note} <a href={rules.url} target="_blank" rel="noreferrer">Official source</a>{builtIn&&rules.checked&&<> · Checked {rules.checked}</>}</p>}
             <small>File checks do not guarantee acceptance. Check readability and the current portal instructions.</small>
           </div>
           <fieldset disabled={busy} className="prep-settings">
             <label>Preset<select value={opts.preset} onChange={e=>{
               const key=e.target.value;
               patch(index,{settings:blank(presets[key]??{kind:"document",format:pdf?"pdf":"jpg"},key),result:undefined,after:undefined,info:undefined,error:""});tell("");
-            }}><option>Custom</option>{Object.keys(presets).map(k=><option key={k}>{k}</option>)}</select></label>
+            }}><option>Custom</option>
+              {groups.map(([label,keys])=>keys.length>0&&<optgroup key={label} label={label}>{keys.map(k=><option key={k}>{k}</option>)}</optgroup>)}
+            </select></label>
             {builtIn?<><p>{rules.format.toUpperCase()} · {rules.minKB?rules.minKB+"–":"Up to "}{rules.maxKB} KB
               {rules.width?" · Target "+rules.width+" × "+rules.height+" px":""}</p>
               <Button size="sm" variant="plain" onClick={()=>edit({preset:"Custom",rules:{format:rules.format,kind:rules.kind,width:rules.width,height:rules.height,minKB:rules.minKB,maxKB:rules.maxKB}})}>Customize limits</Button></>:

@@ -1,5 +1,10 @@
+; The version comes from docpack/__init__.py. scripts/package_windows.py writes version.iss.
 #ifndef AppVersion
-#define AppVersion "1.0.2"
+  #if FileExists(AddBackslash(SourcePath) + "version.iss")
+    #include "version.iss"
+  #else
+    #error Run scripts/package_windows.py first. It writes packaging/version.iss.
+  #endif
 #endif
 #ifndef Stage
 #define Stage "..\dist\DocPack-Complete"
@@ -10,6 +15,13 @@ AppName=DocPack
 AppVersion={#AppVersion}
 AppVerName=DocPack {#AppVersion}
 AppPublisher=Aaditya Budakoti
+VersionInfoCompany=Aaditya Budakoti
+VersionInfoProductName=DocPack
+VersionInfoDescription=DocPack Setup
+VersionInfoVersion={#AppVersion}.0
+VersionInfoTextVersion={#AppVersion}
+VersionInfoProductVersion={#AppVersion}.0
+VersionInfoProductTextVersion={#AppVersion}
 AppPublisherURL=https://github.com/AadityaBudakoti/DocPack
 AppSupportURL=https://github.com/AadityaBudakoti/DocPack/issues
 DefaultDirName={autopf}\DocPack
@@ -29,6 +41,10 @@ UninstallDisplayName=DocPack
 WizardStyle=modern
 Compression=lzma2/fast
 SolidCompression=yes
+#ifdef Sign
+SignTool=docpack
+SignedUninstaller=yes
+#endif
 CloseApplications=yes
 RestartApplications=no
 #ifdef SmokeTest

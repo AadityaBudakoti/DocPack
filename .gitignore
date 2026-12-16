@@ -12,3 +12,4 @@ ui/dist-preview/
 .DS_Store
 Thumbs.db
 docpack/office/node_modules/
+packaging/version.iss

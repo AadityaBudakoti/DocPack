@@ -8,7 +8,9 @@ $root = Join-Path $env:TEMP ("DocPack check " + [guid]::NewGuid())
 foreach ($task in "desktopicon","!desktopicon") {
     $dest = Join-Path $root $task
     Invoke-CheckedProcess $SmokeInstaller "/CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=$task /DIR=""$dest"" /LOG=""$root-$task.log"""
-    $exe = Join-Path $dest "versions\1.0.2\DocPack.exe"
+    $found = @(Get-ChildItem -Path (Join-Path $dest "versions\*\DocPack.exe"))
+    if ($found.Count -ne 1) { throw "Expected one installed version, found $($found.Count)" }
+    $exe = $found[0].FullName
     Invoke-CheckedProcess $exe "--self-test"
     $shortcut = Join-Path $dest "Desktop test.lnk"
     if ((Test-Path -LiteralPath $shortcut) -ne ($task -eq "desktopicon")) { throw "Shortcut mismatch" }

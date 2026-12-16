@@ -1,0 +1,239 @@
+name: release
+
+# Builds the Windows installer and portable ZIPs on GitHub-hosted runners.
+# A pushed tag (v1.2.3) builds, signs through SignPath when it is configured, and creates a draft release.
+# Pull requests that touch packaging build unsigned, to catch packaging breakage early.
+# See CODE_SIGNING_POLICY.md and packaging/README.md.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "scripts/package_windows.py"
+      - ".github/workflows/release.yml"
+      - ".signpath/**"
+      - "docpack/__init__.py"
+      - "pyproject.toml"
+      - "requirements.txt"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "26"
+  INNO_VERSION: "6.4.3"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      signed: ${{ env.SIGN }}
+    env:
+      # Sign only builds from this repository, never pull requests, and only once SignPath is set up.
+      SIGN: ${{ secrets.SIGNPATH_API_TOKEN != '' && github.event_name != 'pull_request' }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          architecture: x64
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Read the version
+        id: version
+        run: |
+          $v = python -c "import docpack; print(docpack.__version__)"
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$v") {
+            throw "Tag ${{ github.ref_name }} does not match docpack.__version__ $v"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "VERSION=$v" >> $env:GITHUB_ENV
+
+      - name: Install dependencies and run the tests
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -t .
+
+      - name: Download the embeddable Python runtime
+        run: |
+          $full = python -c "import platform; print(platform.python_version())"
+          New-Item -ItemType Directory -Force build | Out-Null
+          Invoke-WebRequest "https://www.python.org/ftp/python/$full/python-$full-embed-amd64.zip" -OutFile build/embed.zip
+          Expand-Archive build/embed.zip build/runtime
+
+      - name: Install the Office rendering runtime
+        run: npm ci --ignore-scripts --prefix docpack/office
+
+      - name: Install Inno Setup
+        # The same version as local builds, from Inno Setup's official releases, whatever the runner image ships.
+        run: |
+          $setup = "build/innosetup-$env:INNO_VERSION.exe"
+          $tag = "is-" + $env:INNO_VERSION.Replace(".", "_")
+          Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/$tag/innosetup-$env:INNO_VERSION.exe" -OutFile $setup
+          if ((Get-AuthenticodeSignature $setup).Status -ne "Valid") { throw "The Inno Setup download is not validly signed" }
+          $dir = Join-Path $env:RUNNER_TEMP "InnoSetup"
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER /DIR=`"$dir`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Inno Setup install failed with $($p.ExitCode)" }
+          "ISCC=$dir\ISCC.exe" >> $env:GITHUB_ENV
+
+      - name: Build the Complete and Standard stages
+        run: |
+          $node = (Get-Command node.exe).Source
+          $license = Join-Path (Split-Path $node) "LICENSE"
+          if (-not (Test-Path $license)) { throw "Node licence not found next to $node" }
+          python scripts/package_windows.py --embedded build/runtime --stage dist --output dist --node $node --node-license $license --skip-archive
+          python scripts/package_windows.py --embedded build/runtime --stage dist --output dist --skip-archive
+
+      # Stage 1: sign DocPack.exe before it goes into the ZIPs and the installer.
+      - name: Upload the unsigned launcher
+        if: env.SIGN == 'true'
+        id: launcher
+        uses: actions/upload-artifact@v7
+        with:
+          name: launcher-unsigned
+          path: dist/DocPack-Complete/DocPack.exe
+          if-no-files-found: error
+
+      - name: Sign the launcher with SignPath
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'DocPack' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: launcher
+          github-artifact-id: ${{ steps.launcher.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: build/signed-launcher
+          parameters: |
+            version: "${{ env.VERSION }}"
+
+      - name: Put the signed launcher into both stages
+        if: env.SIGN == 'true'
+        run: |
+          $signed = "build/signed-launcher/DocPack.exe"
+          if ((Get-AuthenticodeSignature $signed).Status -ne "Valid") { throw "The signed launcher does not verify" }
+          foreach ($edition in "Complete", "Standard") {
+            Copy-Item $signed "dist/DocPack-$edition/DocPack.exe" -Force
+            $p = Start-Process "dist/DocPack-$edition/DocPack.exe" -ArgumentList "--self-test" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Self-test failed for $edition" }
+          }
+
+      - name: Make the portable ZIPs
+        run: |
+          python scripts/package_windows.py --stage dist --output dist --archive-only Complete
+          python scripts/package_windows.py --stage dist --output dist --archive-only Standard
+
+      - name: Build and smoke-test the installer
+        run: |
+          & $env:ISCC packaging/docpack.iss
+          if ($LASTEXITCODE) { throw "ISCC failed" }
+          & $env:ISCC /DSmokeTest /FDocPack-Smoke packaging/docpack.iss
+          if ($LASTEXITCODE) { throw "ISCC smoke build failed" }
+          ./packaging/smoke.ps1 -SmokeInstaller (Resolve-Path dist/DocPack-Smoke.exe).Path
+          Remove-Item dist/DocPack-Smoke.exe
+
+      # Stage 2: sign the installer, which now contains the signed launcher.
+      - name: Upload the unsigned installer
+        if: env.SIGN == 'true'
+        id: installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-unsigned
+          path: dist/DocPack-Setup-${{ env.VERSION }}.exe
+          if-no-files-found: error
+
+      - name: Sign the installer with SignPath
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'DocPack' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: build/signed-installer
+          parameters: |
+            version: "${{ env.VERSION }}"
+
+      - name: Use the signed installer
+        if: env.SIGN == 'true'
+        run: |
+          $signed = "build/signed-installer/DocPack-Setup-$env:VERSION.exe"
+          if ((Get-AuthenticodeSignature $signed).Status -ne "Valid") { throw "The signed installer does not verify" }
+          Copy-Item $signed "dist/DocPack-Setup-$env:VERSION.exe" -Force
+
+      - name: Write checksums
+        run: |
+          $files = Get-ChildItem dist -File | Where-Object { $_.Extension -in ".exe", ".zip" } | Sort-Object Name
+          $files | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
+            Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DocPack-${{ env.VERSION }}-windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: DocPack-${{ needs.windows.outputs.version }}-windows
+          path: dist
+
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.windows.outputs.version }}
+          SIGNED: ${{ needs.windows.outputs.signed }}
+        run: |
+          {
+            echo "Windows installer and portable ZIPs for DocPack $VERSION. Check the SHA-256 digests in SHA256SUMS.txt before running anything."
+            echo
+            echo "- **DocPack-Setup-$VERSION.exe**: installer (Complete edition, with English and Hindi OCR and the Office rendering runtime)"
+            echo "- **DocPack-Complete-Windows-x64-$VERSION.zip** and **DocPack-Standard-Windows-x64-$VERSION.zip**: portable copies"
+            echo
+            if [ "$SIGNED" = "true" ]; then
+              echo "Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). See the [code signing policy](https://github.com/${GITHUB_REPOSITORY}/blob/main/CODE_SIGNING_POLICY.md)."
+            else
+              echo "These files are not code-signed. See the [code signing policy](https://github.com/${GITHUB_REPOSITORY}/blob/main/CODE_SIGNING_POLICY.md)."
+            fi
+          } > notes.md
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "DocPack $VERSION" --notes-file notes.md

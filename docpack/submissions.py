@@ -1,26 +1,27 @@
-"""Upload specifications. Sizes use decimal KB. The annual rules are kept offline."""
+"""Upload specifications. Sizes use decimal KB. The annual rules ship in presets.json and are kept offline."""
 import json
 import os
 import secrets
 import threading
+from datetime import date
+from pathlib import Path
 from docpack.config import data_dir
 
-GATE = "https://gate2026.iitg.ac.in/photograph-and-signature.html"
-IBPS = "https://ibpsreg.ibps.in/bpcllmsmay26/uploads/loadpdf.php?file=k7m5p+fQ15eqys7fzdbY18rfnJt9sc%2FKYaao1bWrpok%3D&t=1LHArOLA2di0yczXwNDa083LmNWypw%3D%3D#page=1"
-PRESETS = {
-    "GATE 2026 · Photograph": dict(kind="photo", format="jpg", width=400, height=520,
-        minKB=5, maxKB=600, minWidth=200, minHeight=260, maxWidth=530, maxHeight=690,
-        minRatio=.66, maxRatio=.89, url=GATE, note="Use a white background. Check that your face covers 60–70% of the image."),
-    "GATE 2026 · Signature": dict(kind="signature", format="jpg", width=480, height=150,
-        minKB=3, maxKB=300, minWidth=250, minHeight=80, maxWidth=580, maxHeight=180,
-        minRatio=2.75, maxRatio=3.75, url=GATE, note="Use black or dark blue ink. The signature should fill 70–80% of the area."),
-    "BPCL May 2026 · Photograph": dict(kind="photo",format="jpg",width=200,height=230,
-        minKB=20,maxKB=50,preferred=True,url=IBPS,note="200 × 230 px is preferred. Check the background and any separate live photo requirement."),
-    "BPCL May 2026 · Signature": dict(kind="signature",format="jpg",width=140,height=60,
-        minKB=10,maxKB=20,preferred=True,url=IBPS,note="140 × 60 px is preferred. Sign in black ink on white paper."),
-    "BPCL May 2026 · Certificates": dict(kind="document",format="pdf",maxKB=500,url=IBPS,
-        note="Keep education and experience certificates in separate PDFs."),
-}
+
+def _load():
+    """Read the built-in rules shipped beside this module."""
+    data = json.loads((Path(__file__).with_name("presets.json")).read_text(encoding="utf8"))
+    data.pop("_about", None)
+    for name, rules in data.items():
+        for key in ("url", "checked", "until"):
+            if not rules.get(key):
+                raise ValueError(f"Preset {name!r} needs {key}.")
+        date.fromisoformat(rules["checked"])
+        date.fromisoformat(rules["until"])
+    return data
+
+
+PRESETS = _load()
 _LOCK = threading.Lock()
 
 
@@ -66,7 +67,13 @@ def catalog(body):
                 os.replace(tmp,path)
             finally:
                 tmp.unlink(missing_ok=True)
-        return dict(presets=PRESETS, saved=saved)
+        return dict(presets=current(), saved=saved)
+
+
+def current(today=None):
+    """Mark presets whose application window has closed so the interface can warn about them."""
+    today = (today or date.today()).isoformat()
+    return {name: dict(rules, expired=today > rules["until"]) for name, rules in PRESETS.items()}
 
 
 def issues(info, rules):

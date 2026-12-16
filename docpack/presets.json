@@ -1,0 +1,39 @@
+{
+  "_about": "Built-in upload rules. Sizes use decimal KB. 'checked' is the date the rules were compared with the official source. After 'until' the preset is listed under past cycles with a warning. Add a new entry for each new cycle and keep the official source link stable.",
+  "GATE 2027 · Photograph": {
+    "kind": "photo", "format": "jpg", "width": 400, "height": 520,
+    "minKB": 5, "maxKB": 600, "minWidth": 200, "minHeight": 260, "maxWidth": 530, "maxHeight": 690,
+    "minRatio": 0.66, "maxRatio": 0.89,
+    "url": "https://gate2027.iitm.ac.in/photograph_and_signature",
+    "checked": "2026-12-16", "until": "2027-03-31",
+    "note": "Use a plain white background. Check that your face covers 60–70% of the image."
+  },
+  "GATE 2027 · Signature": {
+    "kind": "signature", "format": "jpg", "width": 480, "height": 150,
+    "minKB": 3, "maxKB": 300, "minWidth": 250, "minHeight": 80, "maxWidth": 580, "maxHeight": 180,
+    "minRatio": 2.75, "maxRatio": 3.75,
+    "url": "https://gate2027.iitm.ac.in/photograph_and_signature",
+    "checked": "2026-12-16", "until": "2027-03-31",
+    "note": "Use black or dark blue ink. The signature should fill 70–80% of the area."
+  },
+  "BPCL May 2026 · Photograph": {
+    "kind": "photo", "format": "jpg", "width": 200, "height": 230,
+    "minKB": 20, "maxKB": 50, "preferred": true,
+    "url": "https://www.bharatpetroleum.in/images/files/bpcl-mid-senior-level-advertisement-may26.pdf",
+    "checked": "2026-12-16", "until": "2026-06-20",
+    "note": "From the IBPS scanning guidelines for this recruitment. 200 × 230 px is preferred. Check the background and any separate live photo requirement."
+  },
+  "BPCL May 2026 · Signature": {
+    "kind": "signature", "format": "jpg", "width": 140, "height": 60,
+    "minKB": 10, "maxKB": 20, "preferred": true,
+    "url": "https://www.bharatpetroleum.in/images/files/bpcl-mid-senior-level-advertisement-may26.pdf",
+    "checked": "2026-12-16", "until": "2026-06-20",
+    "note": "From the IBPS scanning guidelines for this recruitment. 140 × 60 px is preferred. Sign in black ink on white paper."
+  },
+  "BPCL May 2026 · Certificates": {
+    "kind": "document", "format": "pdf", "maxKB": 500,
+    "url": "https://www.bharatpetroleum.in/images/files/bpcl-mid-senior-level-advertisement-may26.pdf",
+    "checked": "2026-12-16", "until": "2026-06-20",
+    "note": "Keep education and experience certificates in separate PDFs."
+  }
+}
