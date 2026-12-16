@@ -42,13 +42,13 @@ export function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
-export async function downloadAll(rows: Item[]) {
+export async function downloadAll(rows: Pick<Item, "name"|"result">[], archiveName="DocPack-results.zip") {
   const files: Record<string,Uint8Array> = Object.create(null);
   for (const row of rows) {
     if (row.name && row.result) files[row.name] = new Uint8Array(await row.result.arrayBuffer());
   }
   const data = zipSync(files,{level:0});
-  download(new Blob([new Uint8Array(data)],{type:"application/zip"}),"DocPack-results.zip");
+  download(new Blob([new Uint8Array(data)],{type:"application/zip"}),archiveName);
 }
 
 export function note(plan: Plan) {

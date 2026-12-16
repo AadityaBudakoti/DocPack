@@ -43,7 +43,7 @@ def build(args):
     (root / "DocPack.bat").write_text(
         '@echo off\nsetlocal\ncd /d "%~dp0"\n"runtime\\python.exe" -B -m docpack %*\nif errorlevel 1 pause\n')
     args.output.mkdir(parents=True, exist_ok=True)
-    archive = args.output / f"DocPack-{edition}-Windows-x64-Preview-3.zip"
+    archive = args.output / f"DocPack-{edition}-Windows-x64-Preview-4.zip"
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=2) as z:
         for path in sorted(root.rglob("*")):
             if path.is_file():

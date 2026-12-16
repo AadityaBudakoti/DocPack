@@ -239,6 +239,20 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                 elif path == "/api/clear":
                     s.clear()
                     self._json(HTTPStatus.OK, {"ok": True})
+                elif path == "/api/submissions":
+                    from docpack.submissions import catalog
+                    self._json(HTTPStatus.OK, catalog(body))
+                elif path == "/api/find-pages":
+                    from docpack.page_tools import find
+                    pages = [dict(src=p["src"],index=int(p["index"]),rotate=int(p.get("rotate",0))%360)
+                             for p in body.get("pages",[])]
+                    for p in pages:
+                        source = s._src(p["src"])
+                        if not 0 <= p["index"] < len(source.info.get("pages",[])) or p["rotate"] % 90:
+                            raise ExportError("Invalid page.")
+                    s._check_unchanged(pages)
+                    hits = s.pool.run(find,pages,s._sources_for(pages),body.get("query"),timeout=180)
+                    self._json(HTTPStatus.OK, {"hits":hits})
                 elif path == "/api/suggest":
                     from docpack.visual import suggest
                     src = s._src(body["src"])

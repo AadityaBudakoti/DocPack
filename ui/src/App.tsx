@@ -3,6 +3,7 @@ import { Button, Dialog, SegmentedControl, Tooltip } from "@lib/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useStore } from "./store";
 import { DropZone, FilesPanel } from "./components/Files";
+import { Prepare } from "./components/Prepare";
 import { Convert } from "./components/Convert";
 import { PageGrid } from "./components/PageGrid";
 import { ExportPanel, JobDialog } from "./components/Export";
@@ -96,6 +97,7 @@ export function App() {
           </Tooltip>
         </div>
         <div className="dp-header__actions">
+          <Prepare />
           <Convert />
           {!empty && (
             <Button variant="tinted" tone="gray" magnetic={false} onClick={() => void s.clearAll()} disabled={s.job?.status === "running"}>

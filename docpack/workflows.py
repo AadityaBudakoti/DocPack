@@ -122,6 +122,9 @@ def process(data, plan):
 
 
 def execute(action, data, settings):
+    if action in ("readiness", "scan-preview", "prepare"):
+        from docpack.scans import handle
+        return handle(action, data, settings)
     if action == "run":
         return process(data, settings)
     if action == "inspect" and len(data) <= MAX_INPUT:

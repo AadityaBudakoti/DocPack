@@ -131,3 +131,21 @@ docs/phase-2.md   Phase 2 design decisions
 ## License
 
 MIT
+
+## Preparing a submission
+
+Open **Prepare** and add up to 50 files. Select each file to choose its rules. Use **Check originals** to see which files already fit. With **Custom**, a blank limit means unrestricted. Sizes use 1,000 bytes per KB.
+
+For photos and signatures, drag on the original to crop. Fit adds white margins. Fill crops the edges. Transparent ink converts dark marks to black with a transparent background and requires PNG. Check that faint strokes are still visible.
+
+For scans, try straightening text, trimming margins or reducing shadows. PDF edits apply to every page and require **Allow flattening**. Flattening replaces the pages with images and removes searchable text, links, forms and attachments. Keep the original and review every page. Signed and protected PDFs cannot be flattened here.
+
+Choose **Prepare copy** or **Prepare all**. Compare the result with the original before downloading. The ZIP contains only successful copies, grouped by type. Check the count before submitting. Originals are never uploaded. The dated presets follow the [GATE 2026 instructions](https://gate2026.iitg.ac.in/photograph-and-signature.html) and [BPCL upload guide](https://ibpsreg.ibps.in/bpcllmsmay26/uploads/loadpdf.php?file=k7m5p+fQ15eqys7fzdbY18rfnJt9sc%2FKYaao1bWrpok%3D&t=1LHArOLA2di0yczXwNDa083LmNWypw%3D%3D#page=1). Verify current requirements, framing and legibility yourself.
+
+Double-click a page to view it. Use arrow keys, page number, zoom and drag, or Ctrl+F to find pages with matching text. Run OCR first on image-only documents. **Find duplicates** compares rendered pages. Review each pair before deleting anything.
+
+```sh
+python -m docpack presets
+python -m docpack check certificate.pdf --format pdf --max-kb 500
+python -m docpack prepare scan.pdf --format pdf --flatten --deskew --shadow
+```

@@ -109,6 +109,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="docpack", description="Offline PDF workbench. Every page verified, originals never touched.")
     ap.add_argument("--version", action="version", version=f"DocPack {__version__}")
     sub = ap.add_subparsers(dest="cmd")
+    for name in ("prepare","check"):
+        prep = sub.add_parser(name, help="Prepare or check a portal submission.")
+        prep.add_argument("file")
+        prep.add_argument("--preset")
+        prep.add_argument("--format", choices=("pdf","jpg","png"),default="jpg")
+        for field in ("min-kb","max-kb","width","height","max-pages"):
+            prep.add_argument("--"+field,type=int,default=0)
+        if name == "prepare":
+            prep.add_argument("-d","--dir")
+            for option in ("deskew","trim","shadow","ink","transparent","white","flatten"):
+                prep.add_argument("--"+option,action="store_true")
+    sub.add_parser("presets",help="List local submission presets.")
     conv = sub.add_parser("convert", help="Convert one file locally.")
     conv.add_argument("file")
     conv.add_argument("--to", required=True)
@@ -174,6 +186,40 @@ def main(argv: list[str] | None = None) -> int:
                 ap.error("Supply at least one redaction.")
         except (OSError, ValueError) as exc:
             ap.error(str(exc))
+    if ns.cmd in ("check","prepare","presets"):
+        import json
+        from pathlib import Path
+        from docpack import submissions as subm, workflows as wf
+        from docpack.workers import WorkerPool
+        pool = WorkerPool()
+        try:
+            spec = subm.catalog({})
+            presets = {**spec["presets"], **spec["saved"]}
+            if ns.cmd == "presets":
+                print("\n".join(presets))
+                return 0
+            if ns.preset and ns.preset not in presets:
+                raise ValueError("Unknown preset. Run docpack presets to see the available names.")
+            rules = presets.get(ns.preset) or subm.custom(dict(format=ns.format, kind="document",
+                minKB=ns.min_kb, maxKB=ns.max_kb, width=ns.width,height=ns.height,maxPages=ns.max_pages))
+            settings = dict(rules=rules,preset=ns.preset)
+            path = Path(ns.file)
+            if not 0 < path.stat().st_size <= wf.MAX_INPUT:
+                raise ValueError("Choose a nonempty file up to 64 MB.")
+            data = path.read_bytes()
+            if ns.cmd == "check":
+                report = json.loads(pool.run(wf.execute,"readiness",data,settings))
+                print(json.dumps(report,indent=2))
+                return int(bool(report["issues"]))
+            settings.update({k:vars(ns)[k] for k in ("deskew","shadow","trim","white","ink","transparent","flatten")})
+            result = pool.run(wf.execute,"prepare",data,settings,timeout=240)
+            print(wf.save_result(Path(ns.dir) if ns.dir else path.parent,path.stem+"_prepared."+rules["format"],result))
+            return 0
+        except Exception as exc:
+            print(f"Preparation failed: {exc}")
+            return 1
+        finally:
+            pool.shutdown()
     if ns.cmd in ("workflow", "inspect", "compare"):
         from pathlib import Path
         from docpack import workflows as wf
