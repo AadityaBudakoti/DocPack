@@ -27,16 +27,20 @@ class LimitTests(TestCase):
                         output=dict(dir=folder, name=dest.name), options=dict(target_kb=limit, review="preview")))
                     job = session.job
                     deadline = time.monotonic() + 90
+                    responded = False
                     while job.status == "running":
                         self.assertLess(time.monotonic(), deadline)
-                        if job.preview:
+                        preview = job.preview
+                        if preview and not responded:
+                            responded = True
                             self.assertFalse(dest.exists())
-                            self.assertLessEqual(job.preview["bytes"], limit * 1000)
+                            self.assertLessEqual(preview["bytes"], limit * 1000)
                             if action == "approve":
                                 job.approved.set()
                             else:
                                 session.cancel()
                         time.sleep(.04)
+                    self.assertEqual(responded, action != "impossible")
                     expected = {"cancel": "cancelled", "approve": "done", "impossible": "failed"}
                     self.assertEqual(job.status, expected[action], job.results)
                     self.assertEqual(dest.exists(), action == "approve")
