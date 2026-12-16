@@ -10,13 +10,63 @@ DocPack is part of the Offline Trust Suite, alongside [CacheFlow](https://github
 
 ## Install on Windows
 
-Download **DocPack-Setup-1.0.2.exe** from the [release files](https://github.com/AadityaBudakoti/DocPack/releases) when available. This Complete build includes English and Hindi OCR and the Office rendering runtime. It is unsigned. Check the SHA-256 digest against the release manifest before running it.
+Download the latest **DocPack-Setup** installer from [Releases](https://github.com/AadityaBudakoti/DocPack/releases/latest). It is the Complete build, with English and Hindi OCR and the Office rendering runtime. The installer is not code-signed yet, so Windows SmartScreen may warn you the first time. Choose **More info → Run anyway** only after checking that the file's SHA-256 digest matches the one on the release page.
 
 Setup defaults to the current user. You can select another folder or choose all users with administrator permission. Leave **Create a desktop shortcut** checked for a desktop icon. **Open in DocPack** adds a PDF command in Explorer. Windows Settings → Apps → Default apps lets you select DocPack for PDFs.
 
 For portable use, extract a complete ZIP and open **DocPack.exe**. Standard omits the extra Office rendering runtime. Run **DocPack.bat** for console diagnostics. A browser tab connects to the local app. Use the power button to stop it when finished.
 
 Read the [user manual](ui/public/manual.html) offline from Start or the **User manual** link in DocPack. The printable PDF is available separately. Before updating, save any open documents and stop the app. Remove installed copies through Installed apps or **Uninstall DocPack**. Your saved library remains in `%LOCALAPPDATA%\DocPack`. Use an empty folder when moving from a preview installation.
+
+## Quick start (Windows)
+
+1. Install [Python 3.11+](https://www.python.org/downloads/) and tick **Add python.exe to PATH**.
+2. Download or clone this repo:
+   ```
+   git clone https://github.com/AadityaBudakoti/DocPack.git
+   ```
+3. Double-click **`docpack.bat`**. The first run sets up a private `.venv` and installs the Python dependencies, including the OCR engine, so it needs the internet once. After that it runs fully offline. Your browser then opens the workbench.
+
+Command line (any OS, after `pip install -r requirements.txt`):
+
+```
+python -m docpack merge a.pdf scan.jpg b.pdf -o combined.pdf
+python -m docpack split report.pdf --ranges "1-3, 8-end" --separate
+python -m docpack split book.pdf --bookmarks -d chapters
+python -m docpack clean scan.pdf --lock      # asks for the password twice
+python -m docpack info statement.pdf
+```
+
+See **[GUIDE.md](GUIDE.md)** for the full workflow, what DocPack refuses and why, and how to develop it.
+
+## What it does
+
+- **Make scans searchable.** Select “Make scans searchable” or add `--ocr` to clean, merge or split. English and Hindi recognition runs locally using Tesseract and the bundled [language data](https://github.com/tesseract-ocr/tessdata_fast). Pages with selectable text are skipped. Check names and numbers against the scan before relying on copied text.
+
+- **Merge** PDFs and images (JPEG, PNG, TIFF, BMP, GIF, WebP, and HEIC with `pillow-heif`) into one PDF, in any order.
+- **Reorder, rotate, delete and extract** pages on a drag-and-drop page grid, with undo and redo.
+- **Split** by page ranges (`1-3, 5, 8-end`), every N pages, one file per page, or one file per top-level bookmark.
+- **Find blank pages** (such as scanner back sides) and remove them in one click.
+- **Keep what matters:** when you edit a single PDF, forms, links and bookmarks keep working. When you merge files, each source becomes a bookmark with its own bookmarks nested under it, and links are re-pointed.
+- **Handle locked PDFs:** you type the password in the app. It stays in memory only and is never saved or logged.
+- **Make files smaller, losslessly.** Repeated images and fonts are stored once, and images are re-packed. Phone scans saved in colour that are really grey or black-and-white shrink the most. Nothing is blurred or re-compressed, and if a file can't get smaller you're told it's already compact.
+- **Remove hidden info.** Author, software, dates, edit history, comment authors and document IDs are removed, and the title stays. Attachments and scripts can go too.
+- **Lock with a password** using AES-256. When a locked file goes in, the copy is locked with the same password unless you change it.
+- **Clean up** a single PDF in one click: same pages, smaller, without hidden info, and locked if you choose.
+
+### Fit an upload limit
+
+Choose a preset or enter a custom limit in KB (1 KB = 1,000 bytes). Each output is measured after encryption and OCR. If lossless compression is insufficient, review the first page before saving a flattened JPEG copy. All pages become images and existing text, forms, bookmarks, attachments and links are removed. Enable OCR to add searchable text. If the file is still too large, no oversized copy is saved.
+
+Use `--target-kb 500` on the command line. Add `--allow-lossy` to authorize flattening without a preview.
+
+### Redact a copy
+
+Open one PDF, choose **Clean up → Redact**, and draw over the details you want to remove. Use Find text for a specific phrase or leave the search blank to suggest ID numbers, email addresses and phone numbers on the current page. Review the results yourself. Scans can be misread and a value may appear in several places.
+
+A redacted copy contains flattened images of **all pages**. This removes forms, links, bookmarks, attachments and existing text layers. Turn on Make scans searchable to recognize the remaining text. The original file still contains the sensitive information.
+
+For the CLI, use `python -m docpack clean input.pdf --redactions boxes.json`. For example, `{"0":[[0.1,0.2,0.5,0.3]]}` covers part of the first page. The coordinates are left, top, right and bottom as fractions of the visible page measured from the top left.
 
 ## Viewing and converting files
 
@@ -52,96 +102,6 @@ python -m docpack compare original.pdf revised.pdf
 
 For layout rendering from source, use Node 26 and run `npm ci --ignore-scripts --prefix docpack/office` once. The portable Complete build includes these components. See [workflow design](docs/document-workflows.md) for the failure cases and limits.
 
-## What it does
-
-- **Make scans searchable.** Select “Make scans searchable” or add `--ocr` to clean, merge or split. English and Hindi recognition runs locally using Tesseract and the bundled [language data](https://github.com/tesseract-ocr/tessdata_fast). Pages with selectable text are skipped. Check names and numbers against the scan before relying on copied text.
-
-- **Merge** PDFs and images (JPEG, PNG, TIFF, BMP, GIF, WebP, and HEIC with `pillow-heif`) into one PDF, in any order.
-- **Reorder, rotate, delete and extract** pages on a drag-and-drop page grid, with undo and redo.
-- **Split** by page ranges (`1-3, 5, 8-end`), every N pages, one file per page, or one file per top-level bookmark.
-- **Find blank pages** (such as scanner back sides) and remove them in one click.
-- **Keep what matters:** when you edit a single PDF, forms, links and bookmarks keep working. When you merge files, each source becomes a bookmark with its own bookmarks nested under it, and links are re-pointed.
-- **Handle locked PDFs:** you type the password in the app. It stays in memory only and is never saved or logged.
-- **Make files smaller, losslessly.** Repeated images and fonts are stored once, and images are re-packed. Phone scans saved in colour that are really grey or black-and-white shrink the most. Nothing is blurred or re-compressed, and if a file can't get smaller you're told it's already compact.
-- **Remove hidden info.** Author, software, dates, edit history, comment authors and document IDs are removed, and the title stays. Attachments and scripts can go too.
-- **Lock with a password** using AES-256. When a locked file goes in, the copy is locked with the same password unless you change it.
-- **Clean up** a single PDF in one click: same pages, smaller, without hidden info, and locked if you choose.
-
-### Fit an upload limit
-
-Choose a preset or enter a custom limit in KB (1 KB = 1,000 bytes). Each output is measured after encryption and OCR. If lossless compression is insufficient, review the first page before saving a flattened JPEG copy. All pages become images and existing text, forms, bookmarks, attachments and links are removed. Enable OCR to add searchable text. If the file is still too large, no oversized copy is saved.
-
-Use `--target-kb 500` on the command line. Add `--allow-lossy` to authorize flattening without a preview.
-
-### Redact a copy
-
-Open one PDF, choose **Clean up → Redact**, and draw over the details you want to remove. Use Find text for a specific phrase or leave the search blank to suggest ID numbers, email addresses and phone numbers on the current page. Review the results yourself. Scans can be misread and a value may appear in several places.
-
-A redacted copy contains flattened images of **all pages**. This removes forms, links, bookmarks, attachments and existing text layers. Turn on Make scans searchable to recognize the remaining text. The original file still contains the sensitive information.
-
-For the CLI, use `python -m docpack clean input.pdf --redactions boxes.json`. For example, `{"0":[[0.1,0.2,0.5,0.3]]}` covers part of the first page. The coordinates are left, top, right and bottom as fractions of the visible page measured from the top left.
-
-## Why you can trust the output
-
-1. **Originals are never modified.** DocPack opens them read-only and writes results under new names. It never overwrites an existing file.
-2. **Ordinary exports are checked pixel for pixel.** Rebuilt copies are checked against the sanitized page images. Before a result gets its real name, PDFium (Chrome's PDF engine) renders each page and compares it with the same page of the source. Image pages are checked byte for byte (JPEG) or pixel for pixel (everything else). If one pixel differs, the file is deleted and nothing is saved.
-3. **Nothing half-written is left behind.** Results are built as a hidden temp file in the destination folder, flushed to disk, checked, and then renamed in one step.
-4. **Smaller, stripped and locked files are checked too.** A locked output must refuse to open without its password and must be AES-256. Hidden info you asked to remove must really be gone. Pages are still compared pixel for pixel.
-5. **Bad files can't take the app down.** Each PDF is parsed in a separate worker process with a time limit.
-6. **Your files stay on your computer.** The UI is served from `127.0.0.1` behind a per-session token. DocPack makes no network calls.
-
-## Quick start (Windows)
-
-1. Install [Python 3.11+](https://www.python.org/downloads/) and tick **Add python.exe to PATH**.
-2. Download or clone this repo:
-   ```
-   git clone https://github.com/AadityaBudakoti/DocPack.git
-   ```
-3. Double-click **`docpack.bat`**. The first run sets up a private `.venv` and installs the Python dependencies, including the OCR engine, so it needs the internet once. After that it runs fully offline. Your browser then opens the workbench.
-
-Command line (any OS, after `pip install -r requirements.txt`):
-
-```
-python -m docpack merge a.pdf scan.jpg b.pdf -o combined.pdf
-python -m docpack split report.pdf --ranges "1-3, 8-end" --separate
-python -m docpack split book.pdf --bookmarks -d chapters
-python -m docpack clean scan.pdf --lock      # asks for the password twice
-python -m docpack info statement.pdf
-```
-
-See **[GUIDE.md](GUIDE.md)** for the full workflow, what DocPack refuses and why, and how to develop it.
-
-## What it can't do (yet)
-
-
-- Print or copy restrictions. Most PDF readers ignore them, so DocPack doesn't pretend they protect anything.
-
-- Edit text, fill forms or sign documents. DocPack is a page tool, not an editor.
-- Merge XFA forms or PDF portfolios. These are refused with an explanation.
-- Keep a digital signature valid after changing the file. That is impossible by design, so signed PDFs are skipped unless you choose *Include anyway*.
-
-## Project layout
-
-```
-docpack/          Python engine + local server (pikepdf, pypdfium2, Pillow)
-  assemble.py     builds output PDFs (edit-in-place or merge strategy)
-  optimize.py     lossless size reduction (dedupe, image re-packing)
-  scrub.py        hidden-info removal and the leftover check
-  finish.py       compress, remove hidden info, AES-256 lock
-  guard.py        structure + pixel-exact page checks
-  session.py      sources, plans, export jobs, safe promotion
-  server.py       127.0.0.1 API with token, Host/Origin checks and CSP
-  static/         built UI (committed so docpack.bat needs no Node)
-ui/               React 19 + Vite source, vendored AadityaBudakoti/react components
-tests/            engine, server and worker-isolation tests (generated corpus)
-docs/design.md    Phase 1 design decisions
-docs/phase-2.md   Phase 2 design decisions
-```
-
-## License
-
-MIT
-
 ## Preparing a submission
 
 Open **Prepare** and add up to 50 files. Select each file to choose its rules. Use **Check originals** to see which files already fit. With **Custom**, a blank limit means unrestricted. Sizes use 1,000 bytes per KB.
@@ -150,7 +110,7 @@ For photos and signatures, drag on the original to crop. Fit adds white margins.
 
 For scans, try straightening text, trimming margins or reducing shadows. PDF edits apply to every page and require **Allow flattening**. Flattening replaces the pages with images and removes searchable text, links, forms and attachments. Keep the original and review every page. Signed and protected PDFs cannot be flattened here.
 
-Choose **Prepare copy** or **Prepare all**. Compare the result with the original before downloading. The ZIP contains only successful copies, grouped by type. Check the count before submitting. Originals are never uploaded. The dated presets follow the [GATE 2026 instructions](https://gate2026.iitg.ac.in/photograph-and-signature.html) and [BPCL upload guide](https://ibpsreg.ibps.in/bpcllmsmay26/uploads/loadpdf.php?file=k7m5p+fQ15eqys7fzdbY18rfnJt9sc%2FKYaao1bWrpok%3D&t=1LHArOLA2di0yczXwNDa083LmNWypw%3D%3D#page=1). Verify current requirements, framing and legibility yourself.
+Choose **Prepare copy** or **Prepare all**. Compare the result with the original before downloading. The ZIP contains only successful copies, grouped by type. Check the count before submitting. Originals are never uploaded. Built-in presets live in [`docpack/presets.json`](docpack/presets.json). Each one links to its official source and shows when its rules were checked. Presets for closed application windows are listed under *Past application windows* with a warning. Verify current requirements, framing and legibility yourself.
 
 Double-click a page to view it. Use arrow keys, page number, zoom and drag, or Ctrl+F to find pages with matching text. Run OCR first on image-only documents. **Find duplicates** compares rendered pages. Review each pair before deleting anything.
 
@@ -192,3 +152,63 @@ The library holds up to 100 entries of 96 MB each in the local DocPack data fold
 When size targeting requires flattening, compare the first page at a shared zoom level and scroll both copies together. For a separate revision, use **Convert → Compare**. Select **View changes** for a modified page to see the original and revision with pixel differences marked. Changes in page geometry may highlight most of the page.
 
 **Prepare → Remove paper background** works best on dark writing on light paper. It converts to grayscale and can lose faint text or coloured stamps. Compare the result to the original. In **Clean up → Redact**, use **Find sensitive details** to suggest possible ID numbers, contact details and other matching text. OCR can miss details or flag unrelated numbers. Review every page before sharing.
+
+## Why you can trust the output
+
+1. **Originals are never modified.** DocPack opens them read-only and writes results under new names. It never overwrites an existing file.
+2. **Ordinary exports are checked pixel for pixel.** Rebuilt copies are checked against the sanitized page images. Before a result gets its real name, PDFium (Chrome's PDF engine) renders each page and compares it with the same page of the source. Image pages are checked byte for byte (JPEG) or pixel for pixel (everything else). If one pixel differs, the file is deleted and nothing is saved.
+3. **Nothing half-written is left behind.** Results are built as a hidden temp file in the destination folder, flushed to disk, checked, and then renamed in one step.
+4. **Smaller, stripped and locked files are checked too.** A locked output must refuse to open without its password and must be AES-256. Hidden info you asked to remove must really be gone. Pages are still compared pixel for pixel.
+5. **Bad files can't take the app down.** Each PDF is parsed in a separate worker process with a time limit.
+6. **Your files stay on your computer.** The UI is served from `127.0.0.1` behind a per-session token. DocPack makes no network calls.
+
+## What it can't do (yet)
+
+- **Sign documents digitally.** You can place a signature image, but it isn't a cryptographic signature. Changing an already signed PDF breaks its signature, so signed PDFs are skipped unless you choose *Include anyway*.
+- **Edit text freely.** Text replacement only covers exact single runs of plain ASCII text in standard fonts, and replacements must fit the space. Custom fonts, scanned words and text split across runs are skipped. DocPack is not a full word processor for PDFs.
+- **Handle every form.** Standard AcroForm fields can be filled. XFA forms, form scripts, calculated fields and some specialised controls are not supported, and XFA forms and PDF portfolios can't be merged.
+- **Enforce print or copy restrictions.** Most PDF readers ignore them, so DocPack doesn't pretend they protect anything.
+- **Recognise languages other than English and Hindi** when making scans searchable.
+
+## Project layout
+
+```
+docpack/            Python engine and local server
+  session.py        sources, plans, export jobs, safe promotion
+  assemble.py       builds output PDFs (edit-in-place or merge)
+  guard.py          structure and pixel-exact page checks
+  optimize.py       lossless size reduction
+  scrub.py          hidden-info removal and the leftover check
+  finish.py         compress, remove hidden info, AES-256 lock
+  ocr.py            English and Hindi text layers (Tesseract)
+  visual.py         image-only rebuilds for redaction and size limits
+  editor.py         marks, headers, footers and bookmarks in Edit PDF
+  revise.py         form filling, simple text replacement, crop, repair
+  library.py        opt-in sessions, recovery snapshots and signatures
+  scans.py          Prepare: crop, clean and encode photos, signatures and scans
+  submissions.py    upload rules, built-in presets from presets.json
+  convert.py        local conversions (routes in formats.py, tables.py, office_render.py)
+  render.py         thumbnails and blank-page scores
+  workflows.py      multi-step conversions and saved workflows
+  inspect.py        read-only preflight report
+  page_tools.py     page search and duplicate detection
+  workers.py        isolated worker processes with time limits
+  server.py         127.0.0.1 API with token, Host/Origin checks and CSP
+  windows_setup.py  per-user install and PDF handler registration
+  static/           built UI (committed so docpack.bat needs no Node)
+  tessdata/         bundled English and Hindi OCR data
+  office/           optional LibreOffice WebAssembly renderer (Node)
+ui/                 React 19 + Vite source, vendored AadityaBudakoti/react components
+packaging/          Windows launcher, Inno Setup script and smoke test
+scripts/            Windows packaging
+tests/              engine, server, worker and release tests (generated corpus)
+docs/               design records: design.md (Phase 1), phase-2.md, document-workflows.md, release-1.0.md
+```
+
+## Developing and releasing
+
+See **[GUIDE.md](GUIDE.md#developing)** for tests and the UI build, and **[packaging/README.md](packaging/README.md)** for Windows releases and signing.
+
+## License
+
+MIT
