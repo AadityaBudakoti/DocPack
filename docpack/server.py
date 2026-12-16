@@ -66,8 +66,12 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
             self.send_header("Referrer-Policy", "no-referrer")
             for k, v in (extra or {}).items():
                 self.send_header(k, v)
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.end_headers()
+                self.wfile.write(body)
+            except ConnectionError:
+                # A stopped workflow may have closed the response while a worker finished.
+                self.close_connection = True
 
         def _json(self, status: int, data: Any) -> None:
             self._send(status, json.dumps(data).encode("utf-8"), "application/json; charset=utf-8")
@@ -156,6 +160,36 @@ def _build_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
             url = urllib.parse.urlparse(self.path)
             path, qs = url.path, urllib.parse.parse_qs(url.query)
             s = ctx.session
+            if path == "/api/workflows":
+                from docpack.office_render import runtime
+                from docpack.workflows import presets, ROUTES
+                try:
+                    body = self._body() or {}
+                    saved = presets(body.get("action","list"), body.get("name",""), body.get("plan"))
+                    self._json(HTTPStatus.OK, {"routes": ROUTES, "saved": saved, "office": bool(runtime())})
+                except (ValueError, TypeError, OSError):
+                    self._json(HTTPStatus.BAD_REQUEST, {"error": "Check the workflow name and steps. Names must be unique."})
+                return
+            if path == "/api/process":
+                from docpack.workflows import execute, MAX_INPUT, MAX_RESULT
+                try:
+                    action = qs.get("action", ["run"])[0]
+                    settings = json.loads(urllib.parse.unquote(self.headers.get("X-DocPack-Plan", "{}")))
+                    length = int(self.headers.get("Content-Length", "0"))
+                    limit = 2 * MAX_INPUT if action == "compare" else MAX_RESULT if action == "preview" else MAX_INPUT
+                    if not isinstance(settings, dict) or not 0 < length <= limit:
+                        raise ValueError("Check the file size and workflow settings.")
+                    data = self.rfile.read(length)
+                    if len(data) != length:
+                        raise ValueError("The file was not completely received.")
+                    result = s.pool.run(execute, action, data, settings, timeout=240)
+                except (ValueError, WorkerFailed) as exc:
+                    self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)[:240]})
+                except Exception:
+                    self._json(HTTPStatus.BAD_REQUEST, {"error": "Could not process the file. Check its type, protection and contents."})
+                else:
+                    self._send(HTTPStatus.OK, result, "application/octet-stream")
+                return
             if path == "/api/convert":
                 from docpack.convert import convert, MAX_INPUT
                 try:

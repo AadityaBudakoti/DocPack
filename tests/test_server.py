@@ -59,6 +59,22 @@ class ServerTests(unittest.TestCase):
         code, body, _ = self.call(*a, **k)
         return code, json.loads(body)
 
+    def test_workflow_contract(self):
+        code, data = self.j("/api/workflows", {})
+        self.assertEqual(code,200)
+        self.assertIn("docx", data["routes"]["pdf"])
+        self.assertEqual(self.call("/api/workflows", {}, token=False)[0],403)
+        self.assertEqual(self.call("/api/process", raw=b"hello", token=False)[0],403)
+        plan = {"source":"md","steps":["pdf"], "numbers":True}
+        self.assertEqual(self.j("/api/workflows", {"action":"save","name":"Test","plan":plan})[0],200)
+        self.assertEqual(self.j("/api/workflows", {})[1]["saved"]["Test"],plan)
+        self.assertEqual(self.j("/api/workflows", {"action":"remove","name":"Test"})[0],200)
+        code, data, _ = self.call("/api/process", raw=b"# Hello", headers={"X-DocPack-Plan":json.dumps(plan)})
+        self.assertEqual(code,200)
+        self.assertEqual(self.j("/api/process?action=inspect",raw=data)[1]["pages"],1)
+        self.assertEqual(self.call("/api/process?action=preview",raw=data)[1][:4],b"\x89PNG")
+        self.assertEqual(self.call("/api/process?action=compare",raw=data,headers={"X-DocPack-Plan":'{"split":0}'})[0],400)
+
     def test_conversions(self):
         path = "/api/convert?from=md&to=pptx"
         content = b"# First\nText\n---\n# Second"

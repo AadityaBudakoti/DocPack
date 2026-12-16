@@ -113,6 +113,22 @@ def main(argv: list[str] | None = None) -> int:
     conv.add_argument("file")
     conv.add_argument("--to", required=True)
     conv.add_argument("-o", "--output")
+    flow = sub.add_parser("workflow", help="Run a conversion or PDF operation on a file or folder.")
+    flow.add_argument("source")
+    flow.add_argument("--from", dest="kind", help="input type for a folder")
+    flow.add_argument("--steps", default="", help="comma-separated outputs, for example docx,md,pdf")
+    flow.add_argument("--preset", help="name of a saved workflow")
+    flow.add_argument("--numbers", action="store_true")
+    flow.add_argument("--start", type=int, default=1)
+    flow.add_argument("--watermark", default="")
+    flow.add_argument("--recursive", action="store_true")
+    flow.add_argument("--template", default="classic", choices=("classic","navy","paper"))
+    flow.add_argument("-d", "--dir", required=True)
+    for action in ("inspect", "compare"):
+        command = sub.add_parser(action, help="Print a read-only PDF report as JSON.")
+        command.add_argument("file")
+        if action == "compare":
+            command.add_argument("other")
     ui = sub.add_parser("ui", help="Open the workbench in your browser (default).")
     ui.add_argument("--no-browser", action="store_true")
     ui.add_argument("--port", type=int, default=0)
@@ -158,9 +174,38 @@ def main(argv: list[str] | None = None) -> int:
                 ap.error("Supply at least one redaction.")
         except (OSError, ValueError) as exc:
             ap.error(str(exc))
+    if ns.cmd in ("workflow", "inspect", "compare"):
+        from pathlib import Path
+        from docpack import workflows as wf
+        from docpack.workers import WorkerPool
+        pool = WorkerPool()
+        try:
+            if ns.cmd != "workflow":
+                files = [Path(ns.file)] + ([Path(ns.other)] if ns.cmd == "compare" else [])
+                if any(f.stat().st_size > wf.MAX_INPUT for f in files):
+                    raise ValueError("Choose files up to 64 MB each.")
+                parts = [f.read_bytes() for f in files]
+                print(pool.run(wf.execute, ns.cmd, b"".join(parts), {"split":len(parts[0])}).decode())
+                return 0
+            src, dest = Path(ns.source), Path(ns.dir)
+            plan = wf.presets()[ns.preset] if ns.preset else dict(source=ns.kind or wf.extension(src.name),
+                    steps=ns.steps.split(",") if ns.steps else [], numbers=ns.numbers,
+                    watermark=ns.watermark, start=ns.start, template=ns.template)
+            if src.is_dir():
+                return wf.batch(pool, src, dest, plan, ns.recursive)
+            if src.stat().st_size > wf.MAX_INPUT or wf.extension(src.name) != plan["source"]:
+                raise ValueError("Choose a matching file up to 64 MB.")
+            result = pool.run(wf.process, src.read_bytes(), plan)
+            print(wf.save_result(dest, src.stem+"."+wf.validate(plan), result))
+            return 0
+        except Exception as exc:
+            print(f"Document operation failed: {exc}")
+            return 1
+        finally:
+            pool.shutdown()
     if ns.cmd == "convert":
         from pathlib import Path
-        from docpack.convert import MAX_INPUT, ROUTES, convert
+        from docpack.workflows import MAX_INPUT, ROUTES, process, save_result
         from docpack.workers import WorkerPool
         src = Path(ns.file)
         ext = src.suffix.lower()[1:]
@@ -175,10 +220,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             if src.stat().st_size > MAX_INPUT:
                 raise ValueError("Choose a file up to 64 MB.")
-            result = pool.run(convert, src.read_bytes(), ext, target)
-            with output.open("xb") as stream:
-                stream.write(result)
-            print(output)
+            result = pool.run(process, src.read_bytes(), dict(source=ext, steps=[target]))
+            print(save_result(output.parent, output.name, result))
             return 0
         except Exception as exc:
             print(f"Conversion failed: {exc}")
