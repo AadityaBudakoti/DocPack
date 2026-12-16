@@ -71,8 +71,19 @@ class ScanTests(unittest.TestCase):
                 submissions.catalog(entry)
             self.assertFalse(submissions.catalog(dict(action="remove", name="Exam"))["saved"])
 
+    def test_preset_dates(self):
+        from datetime import date
+        for name, rules in submissions.PRESETS.items():
+            date.fromisoformat(rules["checked"]), date.fromisoformat(rules["until"])
+            self.assertTrue(rules["url"].startswith("https://"), name)
+            self.assertNotIn("?", rules["url"], name + " links to a session URL")
+        gate = "GATE 2027 · Photograph"
+        self.assertFalse(submissions.current(date(2027, 3, 31))[gate]["expired"])
+        self.assertTrue(submissions.current(date(2027, 4, 1))[gate]["expired"])
+        self.assertNotIn("expired", submissions.PRESETS[gate])
+
     def test_ratio(self):
-        rules = submissions.PRESETS["GATE 2026 · Photograph"]
+        rules = submissions.PRESETS["GATE 2027 · Photograph"]
         info = dict(format="jpg", width=400, height=520, bytes=5000)
         self.assertFalse(submissions.issues(info, rules))
         self.assertTrue(submissions.issues(dict(info, height=300), rules))

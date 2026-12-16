@@ -609,6 +609,7 @@ code,
 .prep-review,.prep-settings{max-height:48vh;overflow:auto;min-width:0;overflow-wrap:anywhere;padding:4px 10px}
 .prep-settings,.prep-fields,.prep-settings label{display:grid;border:0;gap:10px;min-width:0}
 .prep-settings label{gap:5px;font-size:13px}
+.prep-past{margin:0;padding:8px 10px;border-radius:8px;font-size:13px;background:color-mix(in srgb, var(--lk-orange-fill) 16%, transparent);border:1px solid color-mix(in srgb, var(--lk-orange-fill) 45%, transparent)}
 .prep-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 .prep-settings input,.prep-settings select{min-width:0;width:100%;box-sizing:border-box}
 .prep-settings option{color:CanvasText;background:Canvas}

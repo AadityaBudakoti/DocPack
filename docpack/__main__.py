@@ -197,7 +197,8 @@ def main(argv: list[str] | None = None) -> int:
             spec = subm.catalog({})
             presets = {**spec["presets"], **spec["saved"]}
             if ns.cmd == "presets":
-                print("\n".join(presets))
+                print("\n".join(name + (f"  (past application window, closed {r['until']})" if r.get("expired") else "")
+                                for name, r in presets.items()))
                 return 0
             if ns.preset and ns.preset not in presets:
                 raise ValueError("Unknown preset. Run docpack presets to see the available names.")
