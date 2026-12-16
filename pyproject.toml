@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docpack"
-version = "1.0.1"
+version = "1.0.2"
 description = "Offline PDF workbench: merge, split, reorder and rotate with every page verified. Originals are never changed."
 readme = "README.md"
 requires-python = ">=3.11"

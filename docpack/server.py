@@ -356,7 +356,8 @@ def _startup_guard(path):
 
 
 def serve(open_browser: bool = True, port: int = 0, document: str | None = None) -> int:
-    lock = data_dir() / "server.lock"
+    from docpack import __version__
+    lock = data_dir() / f"server-{__version__}.lock"
     with _startup_guard(lock.with_suffix(".startup")):
         running = None if document else _existing(lock)
         if running:
@@ -365,7 +366,7 @@ def serve(open_browser: bool = True, port: int = 0, document: str | None = None)
             if open_browser:
                 webbrowser.open(url)
             return 0
-        httpd, ctx = create_server(session=Session(isolated=True) if document else None, port=port)
+        httpd, ctx = create_server(session=Session(isolated=True), port=port)
         if document:
             if Path(document).suffix.lower() != ".pdf" or not ctx.session.add([document])["added"]:
                 ctx.session.pool.shutdown()
