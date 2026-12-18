@@ -1,0 +1,41 @@
+name: Bug report
+description: DocPack refused a file, produced a wrong result, or crashed
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Never attach your private documents.** If a file triggers the bug, describe it (page count, scanned or digital, locked or not, made by which app) or make a harmless test PDF that shows the same problem."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: action
+    attributes:
+      label: Which action?
+      options: [Merge, Split, Reorder / rotate / delete pages, Make smaller, Remove hidden info, Lock with password, Clean up, Info, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Workbench (browser UI), Command line]
+  - type: input
+    id: version
+    attributes:
+      label: DocPack version
+      description: "Output of `python -m docpack --version`"
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options: [Windows 11, Windows 10, Linux, macOS]
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message or log
+      render: text
